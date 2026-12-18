@@ -1213,7 +1213,7 @@ const ACC={white:hex(0xffffff),pink:hex(0xffb3c6),gold:hex(0xffd166),steel:hex(0
   dark:hex(0x15151c),lens:hex(0x20263a),frame:hex(0x5a3a22),phone:hex(0x22242a),phoneC:hex(0xff5fa2),scarf:hex(0xe63946),bow:hex(0xe63946),pack:hex(0xff9f43),packD:hex(0xd9822b),cape:hex(0xd62839)};
 const SHIRTS=[0xc8473f,0x2a8c80,0xe39a55,0x457b9d,0x7d5aa6,0xe8c25a,0x3fae8a,0xd6586e,0xf1efe8,0x22242a,0xe39aa8,0x8bb6cf];
 const Settings={server:'',cid:'',gore:true,name:'Player'+(Math.random()*900+100|0),vol:0.7,mic:true,snap:true,loco:'stick',armDrop:0.7,armPow:1,fit:null,pubLobby:true,voiceMode:'open',voice3d:true,voiceRange:35,voiceVol:1,turn:'',lobby:'my-lobby',sens:1,invertY:false,mouseLock:true,modEmail:'',modCode:'',gm:'sandbox',map:'town',music:'on',mix:null,exTip:0};
-const GAME_VER='jt-2026.13a';
+const GAME_VER='jt-2026.13b';
 try{const s=JSON.parse(localStorage.getItem('jtv')||'{}');Object.assign(Settings,s);}catch(e){}
 try{const q=new URLSearchParams(location.search).get('gm');if(q&&['sandbox','regular','hunt','monster'].includes(q))Settings.gm=q;}catch(e){}
 if(!Settings.cid){Settings.cid=Math.random().toString(36).slice(2)+Date.now().toString(36);}
@@ -1453,7 +1453,7 @@ function updateNpc(n,dt,ppl){
     n.timer-=dt;
     if(near&&nd<5.5&&!near.armed&&n.state!=='idle'||n.state==='greet'){
       if(n.state!=='greet'){n.state='greet';n.timer=rand(2.5,4.5);n.wave=0;npcSay(n,'greet',0.6);}
-      n.yaw=angLerp(n.yaw,Math.atan2(near.x-n.x,near.z-n.z),dt*5);n.wave+=dt*9;
+      if(near)n.yaw=angLerp(n.yaw,Math.atan2(near.x-n.x,near.z-n.z),dt*5);n.wave+=dt*9; // nobody near any more (died, left): keep waving, don't crash
       if(n.timer<=0||nd>7){n.state='walk';n.wave=0;n.goal=null;n.snub=6;}
     }else if(n.state==='idle'){if(n.timer<=0){n.state='walk';n.goal=null;}}
     else{
@@ -1566,10 +1566,15 @@ const DEADEYE=new Map(); // id -> eye openness frozen at death
 function drawLegs(m,J,ct){
   if(J.noLegs)return;
   const hl=J.hpL||[-0.1,J.hip[1],J.hip[2]],hr=J.hpR||[0.1,J.hip[1],J.hip[2]],pa=J.pants;
-  if(!(ct&4))R.limb(m,hl,J.fL,0.15,pa);else{stumpCap(m,[hl[0],hl[1]-0.06,hl[2]],[0,-1,0],0.15,pa,true,J.id,4);R.part('blob',m,hl[0],hl[1]-0.02,hl[2],0.2,0.14,0.2,shade(pa,0.45));}
-  if(!(ct&8))R.limb(m,hr,J.fR,0.15,pa);else{stumpCap(m,[hr[0],hr[1]-0.06,hr[2]],[0,-1,0],0.15,pa,true,J.id,8);R.part('blob',m,hr[0],hr[1]-0.02,hr[2],0.2,0.14,0.2,shade(pa,0.45));}
+  const hy=J.legYaw===undefined?(J.hy||0):J.legYaw,fw=[Math.sin(hy),0,Math.cos(hy)];
+  // two-bone leg: the knee bends forward when the foot comes closer to the hip (walking, jumping, crouching)
+  const leg=(hp,f)=>{const L=Math.hypot(f[0]-hp[0],f[1]-hp[1],f[2]-hp[2]),Lm=Math.max(0.74,L),b=Math.sqrt(Math.max(0,Lm*Lm-L*L))/2;
+    const k=[(hp[0]+f[0])/2+fw[0]*b,(hp[1]+f[1])/2,(hp[2]+f[2])/2+fw[2]*b];R.limb(m,hp,k,0.155,pa);R.limb(m,k,f,0.135,pa);R.part('sphere',m,k[0],k[1],k[2],0.15,0.15,0.15,pa);};
+  if(!(ct&4))leg(hl,J.fL);else{stumpCap(m,[hl[0],hl[1]-0.06,hl[2]],[0,-1,0],0.15,pa,true,J.id,4);R.part('blob',m,hl[0],hl[1]-0.02,hl[2],0.2,0.14,0.2,shade(pa,0.45));}
+  if(!(ct&8))leg(hr,J.fR);else{stumpCap(m,[hr[0],hr[1]-0.06,hr[2]],[0,-1,0],0.15,pa,true,J.id,8);R.part('blob',m,hr[0],hr[1]-0.02,hr[2],0.2,0.14,0.2,shade(pa,0.45));}
   const shoe=J.shoe||SHOES[0];
-  for(const f of [ct&4?null:J.fL,ct&8?null:J.fR]){if(!f)continue;R.part('blob',m,f[0],f[1]+0.06,f[2]+0.05,0.17,0.13,0.3,shoe);R.part('box',m,f[0],f[1]+0.01,f[2]+0.05,0.16,0.03,0.3,FACE.sole);}
+  for(const f of [ct&4?null:J.fL,ct&8?null:J.fR]){if(!f)continue;const x=f[0]+fw[0]*0.05,z=f[2]+fw[2]*0.05;
+    R.part('blob',m,x,f[1]+0.06,z,0.17,0.13,0.3,shoe,hy);R.part('box',m,x,f[1]+0.01,z,0.16,0.03,0.3,FACE.sole,hy);}
 }
 // what an NPC's face shows (priority: hurt > dead > sad > scared > reaction > happy greeting)
 function npcExpr(n){
@@ -1587,15 +1592,15 @@ function drawFigure(m,J){
     stumpCap(m,[J.hip[0],J.hip[1]+0.1,J.hip[2]],[0,1,0],0.36,sh,true,J.id,32);return;}
   R.limb(m,J.neck,J.hip,0.36,sh);
   const sdir=s=>{const n=J.neck,v=[s[0]-n[0],0,s[2]-n[2]],l=Math.hypot(v[0],v[2])||1;return[v[0]/l*0.9,-0.43,v[2]/l*0.9];};
-  if(!(ct&1)){R.limb(m,J.shL,J.hL,0.1,sh);R.part('blob',m,J.hL[0],J.hL[1],J.hL[2],0.12,0.12,0.12,hk);if(J.thL)R.limb(m,J.hL,[J.hL[0],J.hL[1]+0.1*J.thL,J.hL[2]],0.035,sk);}
+  if(!(ct&1)){Body.arm(m,J,J.shL,J.hL,-1,sh);R.part('blob',m,J.hL[0],J.hL[1],J.hL[2],0.12,0.12,0.12,hk);if(J.thL)R.limb(m,J.hL,[J.hL[0],J.hL[1]+0.1*J.thL,J.hL[2]],0.035,sk);}
   else{const d=sdir(J.shL);stumpCap(m,J.shL,d,0.11,sh,true,J.id,1);R.part('blob',m,J.shL[0]-d[0]*0.07,J.shL[1]-0.05,J.shL[2]-d[2]*0.07,0.2,0.24,0.2,shade(sh,0.45));}
-  if(!(ct&2)){R.limb(m,J.shR,J.hR,0.1,sh);R.part('blob',m,J.hR[0],J.hR[1],J.hR[2],0.12,0.12,0.12,hk);if(J.thR)R.limb(m,J.hR,[J.hR[0],J.hR[1]+0.1*J.thR,J.hR[2]],0.035,sk);}
+  if(!(ct&2)){Body.arm(m,J,J.shR,J.hR,1,sh);R.part('blob',m,J.hR[0],J.hR[1],J.hR[2],0.12,0.12,0.12,hk);if(J.thR)R.limb(m,J.hR,[J.hR[0],J.hR[1]+0.1*J.thR,J.hR[2]],0.035,sk);}
   else{const d=sdir(J.shR);stumpCap(m,J.shR,d,0.11,sh,true,J.id,2);R.part('blob',m,J.shR[0]-d[0]*0.07,J.shR[1]-0.05,J.shR[2]-d[2]*0.07,0.2,0.24,0.2,shade(sh,0.45));}
   drawLegs(m,J,ct);
   R.part('cyl',m,J.hip[0],J.hip[1]+0.05,J.hip[2],0.4,0.08,0.4,FACE.belt);
   R.part('cyl',m,J.neck[0],J.neck[1]-0.02,J.neck[2],0.24,0.07,0.24,shade(sh,1.25));
   const h=J.head,hy=J.hy||0,fx=Math.sin(hy),fz=Math.cos(hy),rx=Math.cos(hy),rz=-Math.sin(hy);
-  if(ct&16){stumpCap(m,[J.neck[0],J.neck[1]+0.03,J.neck[2]],[0,1,0],0.2,sk,true,J.id,16);return;}
+  if(ct&16){stumpCap(m,[J.neck[0],J.neck[1]+0.03,J.neck[2]],[0,1,0],0.2,sk,true,J.id,16);Body.spine(m,[J.neck[0]-fx*0.03,J.neck[1]+0.02,J.neck[2]-fz*0.03],[0.04*fx,1,0.04*fz],0.22);return;}
   R.part('sphere',m,h[0],h[1],h[2],0.34,0.38,0.34,sk,hy);
   const st=J.style|0,F=(fo,ro,yo)=>[h[0]+fx*fo+rx*ro,h[1]+yo,h[2]+fz*fo+rz*ro];
   if(st!==4)R.part('sphere',m,h[0]-fx*0.02,h[1]+0.07,h[2]-fz*0.02,0.36,0.3,0.36,J.hair,hy);
@@ -2927,7 +2932,10 @@ const UI=(()=>{
       text('Turning (VR)',cx,cy+407,18,'#e4e7e9');
       btn(cx+330,cy+384,200,46,'Snap turn',()=>{Settings.snap=true;saveSettings();dirty=true;},{on:!!Settings.snap,size:17});
       btn(cx+542,cy+384,200,46,'Smooth turn',()=>{Settings.snap=false;saveSettings();dirty=true;},{on:!Settings.snap,size:17});
-      text('Higher ground means you do not have to bend down as far. On PC you always walk with WASD; Gorilla Walk is for VR.',cx,cy+462,14,'#9ba1a5',false);
+      text(isVR()?'Mirror (see your face)':'Camera (F5 or V)',cx,cy+463,18,'#e4e7e9');
+      if(isVR())btn(cx+330,cy+440,200,46,'Mirror: '+(Cam.mirror?'ON':'OFF'),()=>{Cam.toggleMirror();dirty=true;},{on:Cam.mirror,size:17});
+      else [['First person',0],['Behind',1],['In front',2]].forEach(([l,v],i)=>btn(cx+330+i*212,cy+440,200,46,l,()=>{Cam.set(v);dirty=true;},{on:Cam.mode===v,size:17}));
+      text('Higher ground means you do not have to bend down as far. On PC you always walk with WASD; Gorilla Walk is for VR.',cx,cy+512,14,'#9ba1a5',false);
     }
     if(tab==='net'){
       if(!S.online){
@@ -4488,14 +4496,17 @@ function drawAvatar(a,isMe){
   const lean=(a.vr||a.gr)?0:(0.12*run+0.2*hit);
   const bob=(air||a.vr)?0:Math.abs(Math.sin(ph))*(0.03+0.03*run)*mvf;
   if(!a.vr){h[1]-=bob;h[0]+=fx*lean;h[2]+=fz*lean;}
+  const idle=(1-mvf)*(air?0:1)*(a.dead?0:1),br=Math.sin(S.t*1.7+(a.id?a.id.length:0))*0.012*idle;if(!a.vr)h[1]+=br;
   const neck=[h[0],h[1]-0.26,h[2]];
   const hip=a.gr?[h0[0],h0[1]-0.6,h0[2]]:[h0[0],Math.max(a.y+0.55,h0[1]-0.85),h0[2]];
   if(a.gr)J.noLegs=true;
   J.head=isMe?[h[0],h[1]+5,h[2]]:h;J.neck=neck;J.hip=hip;
-  J.shL=[neck[0]-rx*0.21,neck[1]-0.06,neck[2]-rz*0.21];J.shR=[neck[0]+rx*0.21,neck[1]-0.06,neck[2]+rz*0.21];
+  const tw=a.vr?0:Math.sin(ph)*0.06*mvf; // shoulders swing against the stride
+  J.shL=[neck[0]-rx*0.21-fx*tw,neck[1]-0.06,neck[2]-rz*0.21-fz*tw];J.shR=[neck[0]+rx*0.21+fx*tw,neck[1]-0.06,neck[2]+rz*0.21+fz*tw];
   const syn=(side)=>{
     const o=side*Math.sin(ph)*(0.22+0.3*run)*mvf*(side>0&&a.gun?0.25:1)+0.55*hit;
-    return[h[0]+fx*(0.3+o)+rx*0.25*side,h[1]-0.55+0.15*run+(air?0.22:0)+0.2*hit,h[2]+fz*(0.3+o)+rz*0.25*side];
+    const sw=idle*Math.sin(S.t*1.1+side)*0.02;
+    return[h[0]+fx*(0.12+o+sw)+rx*(0.27+0.02*idle)*side,h[1]-0.62+0.2*run+(air?0.22:0)+0.2*hit,h[2]+fz*(0.12+o+sw)+rz*(0.27+0.02*idle)*side];
   };
   const hl=a.hands[0]||syn(-1),hr=a.hands[1]||syn(1);
   J.hL=hl;J.hR=hr;
@@ -4709,7 +4720,7 @@ function xrFrameBody(t,frame,s){
   const r1=m.hands[1];if(r1&&r1.ray){const d=qrot(r1.q,[0,0,-1]);m.aimRay={o:r1.ray,d};m.aimDir=d;}
   const gl=R.gl,layer=XRH.layer;
   const hcam=Body.headCam(),hoff=hcam?[hcam[0]-m.head[0],hcam[1]-m.head[1],hcam[2]-m.head[2]]:null;
-  buildScene(hcam||m.head,dt);vrQuads(dt);if(hcam)Body.headComfort(hcam,dt);R.upload();
+  buildScene(hcam||m.head,dt);vrQuads(dt);if(hcam)Body.headComfort(hcam,dt);R.upload();if(Cam.mirror)Cam.mirrorPass(dt);
   gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);R.clear();
   for(const view of vp.views){
     const vpt=layer.getViewport(view);gl.viewport(vpt.x,vpt.y,vpt.width,vpt.height);
@@ -4754,7 +4765,9 @@ function desktopBody(dt,w,h){
   if(!play){head=[0+Math.sin(S.t*0.12)*18,14,13+Math.cos(S.t*0.12)*18];pitch=-0.25;}
   else if(pl){const c=Planes.camera(pl,dt);head=c.head;yw=c.yaw;pitch=c.pitch;roll=c.roll;}
   else if(m.dead)pitch-=0.8;
-  else{const hc=Body.headCam();if(hc)head=hc;}
+  else{const hc=Body.headCam();if(hc&&!(Cam.mode>0))head=hc;} // third person turns around your body, so you can see it headless
+  {const cr=document.getElementById('cross');if(cr)cr.style.visibility=Cam.mode===2&&play?'hidden':'';}
+  if(play&&!pl&&!isVR()&&Cam.mode>0){const c=Cam.place(head,yw,pitch,dt);head=c.head;yw=c.yaw;pitch=c.pitch;}
   const cm=compose(M(),head[0],head[1],head[2],yw,pitch,roll);
   buildScene(head,dt);R.upload();
   const gl=R.gl;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);R.clear();
@@ -5019,7 +5032,7 @@ const Gm={
       const l=R.label(b.part.nm),q=M(),dd=Math.hypot(b.p[0]-eye[0],b.p[2]-eye[2])+0.5,sc=Math.max(0.35,dd*0.07);compose(q,b.p[0],b.p[1]+0.35,b.p[2],Math.atan2(eye[0]-b.p[0],eye[2]-b.p[2]),0,0,sc*l.aspect*0.5,sc*0.25,1);R.quad(l.tex,q,true);}}
     for(const l of Gm.limbs){const dx=Math.cos(l.a)*l.len*0.5,dz=Math.sin(l.a)*l.len*0.5,dy=l.rest?0:Math.sin(l.a*1.3)*0.3;
       const a=[l.p[0]-dx,l.p[1]-dy,l.p[2]-dz],b=[l.p[0]+dx,l.p[1]+dy,l.p[2]+dz];
-      if(l.head){if(l.own===S.myId&&Body.headCam())continue;Body.headFace(l);R.part('sphere',null,l.p[0],l.p[1]+0.1,l.p[2],0.34,0.38,0.34,l.sk);R.part('sphere',null,l.p[0],l.p[1]+0.17,l.p[2],0.36,0.3,0.36,l.hair||l.sk);stumpCap(null,[l.p[0],l.p[1]-0.08,l.p[2]],[0,-1,0],0.2,l.sk,true);continue;}
+      if(l.head){if(l.own===S.myId&&Body.headCam()&&(isVR()||!(Cam.mode>0)))continue;Body.headFace(l);Body.spine(null,[l.p[0]-Math.sin(l.a||0)*0.03,l.p[1]-0.08,l.p[2]-Math.cos(l.a||0)*0.03],[0,-1,0],0.12);R.part('sphere',null,l.p[0],l.p[1]+0.1,l.p[2],0.34,0.38,0.34,l.sk);R.part('sphere',null,l.p[0],l.p[1]+0.17,l.p[2],0.36,0.3,0.36,l.hair||l.sk);stumpCap(null,[l.p[0],l.p[1]-0.08,l.p[2]],[0,-1,0],0.2,l.sk,true);continue;}
       const d=norm([a[0]-b[0],a[1]-b[1],a[2]-b[2]]);R.limb(null,a,b,l.rad,l.col);
       if(l.torso){const sv=norm([d[2],0,-d[0]]),top=[b[0]-d[0]*0.08,b[1]-d[1]*0.08,b[2]-d[2]*0.08];
         if(l.wh){R.part('sphere',null,b[0]-d[0]*0.24,b[1]-d[1]*0.24,b[2]-d[2]*0.24,0.34,0.38,0.34,l.sk);R.part('sphere',null,b[0]-d[0]*0.3,b[1]-d[1]*0.3,b[2]-d[2]*0.3,0.36,0.3,0.36,l.hair||l.sk);}
@@ -6211,8 +6224,53 @@ Object.assign(Body,{
   const _hh=hudHTML;hudHTML=function(){return _hh()+Body.headChip();};
   // PC: while you look out of your head, draw your own (headless) body so you can find it
   const _bs=buildScene;buildScene=function(eye,dt){_bs(eye,dt);const m=S.me;
-    if(!isVR()&&S.mode==='play'&&Body.headCam())drawAvatar({x:m.x,y:m.y,z:m.z,yaw:m.yaw,head:[m.x,m.y+1.62,m.z],hands:[null,null],hq:[null,null],id:S.myId,mon:m.mon,disg:false,shirt:m.shirt,hat:m.hat,fit:m.fit,skin:SKINS[(m.fit.skin|0)%SKINS.length],gun:m.gun,aim:m.aimDir,walk:m.walk,moving:m.moving,spd:m.spd||0,air:!m.ground,vy:m.vy||0},false);};
+    if(!isVR()&&S.mode==='play'&&(Body.headCam()||Cam.mode>0)&&!S.me.dead)drawAvatar({x:m.x,y:m.y,z:m.z,yaw:m.yaw,head:[m.x,m.y+1.62,m.z],hands:[null,null],hq:[null,null],id:S.myId,mon:m.mon,disg:false,shirt:m.shirt,hat:m.hat,fit:m.fit,skin:SKINS[(m.fit.skin|0)%SKINS.length],gun:m.gun,aim:m.aimDir,walk:m.walk,moving:m.moving,spd:m.spd||0,air:!m.ground,vy:m.vy||0},false);};
 }
+// ===== 2026.13b: elbows, spine, F5 camera (PC/phone) and a mirror (VR) =====
+Object.assign(Body,{
+  arm(m,J,s,h,side,col){const L=Math.hypot(h[0]-s[0],h[1]-s[1],h[2]-s[2]),Lm=Math.max(0.6,L),b=Math.sqrt(Math.max(0,Lm*Lm-L*L))/2;
+    const hy=J.hy||0,fw=[Math.sin(hy),0,Math.cos(hy)],rt=[Math.cos(hy),0,-Math.sin(hy)],d=[-fw[0]*0.55+rt[0]*0.45*side,-0.7,-fw[2]*0.55+rt[2]*0.45*side];
+    const e=[(s[0]+h[0])/2+d[0]*b,(s[1]+h[1])/2+d[1]*b,(s[2]+h[2])/2+d[2]*b];R.limb(m,s,e,0.105,col);R.limb(m,e,h,0.095,col);R.part('sphere',m,e[0],e[1],e[2],0.1,0.1,0.1,col);},
+  // a few vertebrae sticking out of a neck stump (or hanging from a severed head), wet at the base
+  spine(m,p,dir,len){if(!Settings.gore)return;const d=norm(dir),bone=BLD.bone,n=4;
+    const e=[p[0]+d[0]*len,p[1]+d[1]*len,p[2]+d[2]*len];R.limb(m,p,e,0.06,bone);
+    for(let i=0;i<n;i++){const k=(i+0.6)/n,c=[p[0]+d[0]*len*k,p[1]+d[1]*len*k,p[2]+d[2]*len*k];R.part('cyl',m,c[0],c[1],c[2],0.1,0.03,0.1,i===0?BLD.mus:bone);
+      R.part('box',m,c[0],c[1],c[2],0.03,0.03,0.12,bone);}
+    R.part('blob',m,p[0],p[1],p[2],0.09,0.04,0.09,[0.5,0.03,0.06],0,0,0,0.3);}
+});
+const Cam={
+  mode:0,mirror:false,mp:null,myaw:0,fbo:null,tex:null,depth:null,size:384,t:0,dist:3,
+  set(v){this.mode=v;S.popups.push({t:['First person','Third person (behind you)','Third person (facing you)'][v],life:1.4});Snd.ui();},
+  // behind: camera pulled back along your view; in front: turned round to face you. Pulled in when a wall is in the way.
+  place(head,yaw,pitch,dt){const f=this.mode===2?-1:1,cp=Math.cos(pitch),dir=[Math.sin(yaw)*cp*f,-Math.sin(pitch)*f,Math.cos(yaw)*cp*f];
+    const want=3.2;let d=want;
+    for(let k=1;k<=16;k++){const t=want*k/16,x=head[0]+dir[0]*t,y=head[1]+dir[1]*t,z=head[2]+dir[2]*t;if(y<0.25||this.blocked(x,y,z)){d=Math.max(0.4,want*(k-1)/16);break;}}
+    this.dist=lerp(this.dist,d,Math.min(1,dt*10));if(d<this.dist)this.dist=d;
+    return{head:[head[0]+dir[0]*this.dist,Math.max(0.3,head[1]+dir[1]*this.dist+0.15),head[2]+dir[2]*this.dist],yaw:this.mode===2?yaw+Math.PI:yaw,pitch:this.mode===2?-pitch:pitch};},
+  blocked(x,y,z){const r=0.18;return World.near(x,z,r+0.3).some(b=>x+r>b[0]&&x-r<b[3]&&z+r>b[2]&&z-r<b[5]&&y+r>b[1]&&y-r<b[4]);},
+  toggleMirror(){this.mirror=!this.mirror;this.mp=null;S.popups.push({t:this.mirror?'Mirror on: look in front of you':'Mirror off',life:1.6});Snd.ui();},
+  // VR: draws the scene again from a camera in front of you into a texture, shown on a panel (no camera motion, so no sickness)
+  mirrorPass(dt){const gl=R.gl,m=S.me;if(m.dead&&!this.mp)return;
+    if(!this.mp){const fx=-Math.sin(m.yaw),fz=-Math.cos(m.yaw);this.mp=[m.x+fx*1.4,m.head[1]-0.15,m.z+fz*1.4];this.myaw=m.yaw;}
+    R.part('box',null,this.mp[0],this.mp[1]-0.47,this.mp[2],0.98,0.04,0.04,[0.95,0.42,0.64],this.myaw);R.part('box',null,this.mp[0],this.mp[1]+0.47,this.mp[2],0.98,0.04,0.04,[0.95,0.42,0.64],this.myaw);
+    const S2=this.size;if(!this.fbo){this.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,S2,S2,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      this.depth=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,this.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,S2,S2);
+      this.fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.tex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,this.depth);}
+    this.t-=dt;if(this.t<=0){this.t=1/30; // 30 updates a second is plenty and keeps Quest fast
+      // your own head is hidden in VR (the camera is inside it); add a full copy of you for the mirror only
+      const save={};for(const k in R.shapes)save[k]=R.shapes[k].n;
+      drawAvatar({x:m.x,y:m.y,z:m.z,yaw:m.yaw,head:m.head,hands:m.hands.map(h=>h&&h.pos),hq:m.hands.map(h=>h&&h.q),id:S.myId,mon:m.mon,disg:false,shirt:m.shirt,hat:m.hat,fit:m.fit,skin:SKINS[(m.fit.skin|0)%SKINS.length],gun:m.gun,aim:m.aimDir,vr:true,gr:armMode(),spd:m.spd||0},false);
+      R.upload();
+      const c=this.mp,yaw=this.myaw+Math.PI,cm=compose(M(),c[0],c[1]+0.05,c[2],yaw,-0.12,0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);gl.viewport(0,0,S2,S2);R.clear();R.draw(mul(M(),0,perspective(1.0,1,0.05,120),invRigid(cm)),[c[0],c[1],c[2]]);
+      for(const k in save)R.shapes[k].n=save[k];}
+    R.upload();
+    // the panel, flipped left-right so it behaves like a mirror, with a frame
+    const q=M();compose(q,this.mp[0],this.mp[1],this.mp[2],this.myaw+Math.PI,0,0,-0.9,0.9,1);R.quad(this.tex,q);}
+};
+addEventListener('keydown',e=>{if(e.code==='F5'&&S.mode==='play'){e.preventDefault();if(isVR())Cam.toggleMirror();else Cam.set((Cam.mode+1)%3);}
+  else if(e.code==='KeyV'&&!e.repeat&&S.mode==='play'&&!S.menuOpen&&!UI.typing&&!Planes.mine()&&!isVR())Cam.set((Cam.mode+1)%3);},true);
 // ===== phone touch controls (Android and iPhone) =====
 const Touch={
   on:/[?&]touch=1/.test(location.search)||('ontouchstart' in window&&matchMedia('(pointer:coarse)').matches&&!/OculusBrowser|PicoBrowser|Quest|Pico /i.test(navigator.userAgent)),
@@ -6246,6 +6304,7 @@ if(Touch.on){
   const grabB=button('GRAB',244,30,()=>{In.grab[1]=true;In.grabEdge[1]=true;setTimeout(()=>In.grab[1]=false,60);});
   let twT=null;const twStop=()=>{if(twT){clearInterval(twT);twT=null;Snd.twistStop();}};
   const twB=button('TWIST',244,104,()=>{twStop();Body.pcTwist(1,true);twT=setInterval(()=>{if(!Body.pcTwist(1,true))twStop();},280);},twStop,'go');
+  button('CAM',0,258,()=>Cam.set((Cam.mode+1)%3),null,'sm',null,14);
   const talkB=button('TALK',170,178,()=>{In.pttTouch=true;},()=>{In.pttTouch=false;},'talk','mic');
   const tw=document.createElement('div');tw.id='tWheel';root.appendChild(tw);
   Touch.wheelOn=false;
