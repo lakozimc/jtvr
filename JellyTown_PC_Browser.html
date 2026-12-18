@@ -1213,7 +1213,7 @@ const ACC={white:hex(0xffffff),pink:hex(0xffb3c6),gold:hex(0xffd166),steel:hex(0
   dark:hex(0x15151c),lens:hex(0x20263a),frame:hex(0x5a3a22),phone:hex(0x22242a),phoneC:hex(0xff5fa2),scarf:hex(0xe63946),bow:hex(0xe63946),pack:hex(0xff9f43),packD:hex(0xd9822b),cape:hex(0xd62839)};
 const SHIRTS=[0xc8473f,0x2a8c80,0xe39a55,0x457b9d,0x7d5aa6,0xe8c25a,0x3fae8a,0xd6586e,0xf1efe8,0x22242a,0xe39aa8,0x8bb6cf];
 const Settings={server:'',cid:'',gore:true,name:'Player'+(Math.random()*900+100|0),vol:0.7,mic:true,snap:true,loco:'stick',armDrop:0.7,armPow:1,fit:null,pubLobby:true,voiceMode:'open',voice3d:true,voiceRange:35,voiceVol:1,turn:'',lobby:'my-lobby',sens:1,invertY:false,mouseLock:true,modEmail:'',modCode:'',gm:'sandbox',map:'town',music:'on',mix:null,exTip:0};
-const GAME_VER='jt-2026.13b';
+const GAME_VER='jt-2026.13c';
 try{const s=JSON.parse(localStorage.getItem('jtv')||'{}');Object.assign(Settings,s);}catch(e){}
 try{const q=new URLSearchParams(location.search).get('gm');if(q&&['sandbox','regular','hunt','monster'].includes(q))Settings.gm=q;}catch(e){}
 if(!Settings.cid){Settings.cid=Math.random().toString(36).slice(2)+Date.now().toString(36);}
@@ -4619,9 +4619,11 @@ function update(dt){
 function buildScene(eye,dt){
   R.begin();Object.assign(R.skyc,World.sky);R.part('sphere',null,eye[0],eye[1],eye[2],-680,-680,-680,[0.5,0.7,1],0,0,0,2);Planes.draw();drawNpcs(eye);drawProps();drawParts();drawTargets();drawBeacons();drawLandmarks();drawSigns(eye);drawSnow(eye);drawPlayers(eye);Gm.draw(eye);Body.draw(eye);drawTracers(dt);
   const m=S.me;
-  if(!isVR()&&S.mode==='play'&&!m.dead&&!Planes.mine()&&!((Gm.cuts[S.myId]|0)&2)){
+  // first-person hand (PC). Not in third person or while looking out of your severed head: your whole body is drawn then.
+  if(!isVR()&&S.mode==='play'&&!m.dead&&!Planes.mine()&&!((Gm.cuts[S.myId]|0)&2)&&!(Cam.mode>0)&&!Body.headCam()){
     const h=m.hands[1];if(h){const f=qrot(h.q,[0,0,-1]),k=m.recoil*0.06,p=[h.pos[0]-f[0]*k,h.pos[1]-f[1]*k,h.pos[2]-f[2]*k];
-      if(m.gun)gunModel(m.gun,p,h.q,S.t-m.fire+GUN[m.gun].rof<0.06);else{R.part('blob',null,p[0],p[1],p[2],0.095,0.085,0.12,SKINS[(m.fit.skin|0)%SKINS.length]);R.limb(null,[p[0]+Math.sin(m.yaw)*0.25,p[1]-0.08,p[2]+Math.cos(m.yaw)*0.25],p,0.1,hex(m.shirt));}}
+      const mc=Gm.monCol(m.mon),hs=mc?1.35:1; // monster form: the monster's own (bigger) hand and sleeve
+      if(m.gun)gunModel(m.gun,p,h.q,S.t-m.fire+GUN[m.gun].rof<0.06);else{R.part('blob',null,p[0],p[1],p[2],0.095*hs,0.085*hs,0.12*hs,mc?mc.skin:SKINS[(m.fit.skin|0)%SKINS.length]);R.limb(null,[p[0]+Math.sin(m.yaw)*0.25,p[1]-0.08,p[2]+Math.cos(m.yaw)*0.25],p,0.1*hs,mc?mc.shirt:hex(m.shirt));}}
   }
   if(isVR()&&S.mode==='play'){
     for(let i=0;i<2;i++){const h=m.hands[i];if(h&&h.pos&&i===0)R.part('blob',null,h.pos[0],h.pos[1],h.pos[2],0.001,0.001,0.001,[0,0,0]);}
@@ -5020,9 +5022,11 @@ const Gm={
     }
   },
   // ---- drawing ----
+  monCol(type){if(!type)return null;const T=MON[type]||MON.hunter,K=MSK[Store.d.mk]||MSK.classic,C=K.skin!==undefined?K:T;return{skin:hex(C.skin),shirt:hex(C.shirt)};},
   drawMon(a,J,id){
     const T=MON[a.mon]||MON.hunter,o=[a.x,a.y,a.z],tr=v=>Array.isArray(v)&&v.length===3?[v[0]-o[0],v[1]-o[1],v[2]-o[2]]:v;
     const L={};for(const k in J)L[k]=tr(J[k]);
+    if(a.vr){for(const k of ['hL','hR'])if(Array.isArray(L[k]))L[k]=L[k].map(v=>v/T.sc);} // VR hands are real controllers: undo the monster scale so they stay on them
     const K=MSK[a.id===S.myId?Store.d.mk:Gm.rsk[a.id]]||MSK.classic,C=K.skin!==undefined?K:T;
     L.skin=hex(C.skin);L.shirt=hex(C.shirt);L.hair=hex(C.hair);L.pants=hex(C.shirt);L.hat=T.hat;L.near=true;
     const m=M();compose(m,o[0],o[1],o[2],0,0,0,T.sc);drawFigure(m,L);
