@@ -1212,7 +1212,7 @@ const ACC={white:hex(0xffffff),pink:hex(0xffb3c6),gold:hex(0xffd166),steel:hex(0
   dark:hex(0x15151c),lens:hex(0x20263a),frame:hex(0x5a3a22),phone:hex(0x22242a),phoneC:hex(0xff5fa2),scarf:hex(0xe63946),bow:hex(0xe63946),pack:hex(0xff9f43),packD:hex(0xd9822b),cape:hex(0xd62839)};
 const SHIRTS=[0xc8473f,0x2a8c80,0xe39a55,0x457b9d,0x7d5aa6,0xe8c25a,0x3fae8a,0xd6586e,0xf1efe8,0x22242a,0xe39aa8,0x8bb6cf];
 const Settings={server:'',cid:'',gore:true,name:'Player'+(Math.random()*900+100|0),vol:0.7,mic:true,snap:true,loco:'stick',armDrop:0.7,armPow:1,fit:null,pubLobby:true,voiceMode:'open',voice3d:true,voiceRange:35,voiceVol:1,turn:'',lobby:'my-lobby',sens:1,invertY:false,mouseLock:true,modEmail:'',modCode:'',gm:'sandbox',map:'town',music:'on',mix:null,exTip:0};
-const GAME_VER='jt-2026.12y';
+const GAME_VER='jt-2026.12z';
 try{const s=JSON.parse(localStorage.getItem('jtv')||'{}');Object.assign(Settings,s);}catch(e){}
 try{const q=new URLSearchParams(location.search).get('gm');if(q&&['sandbox','regular','hunt','monster'].includes(q))Settings.gm=q;}catch(e){}
 if(!Settings.cid){Settings.cid=Math.random().toString(36).slice(2)+Date.now().toString(36);}
@@ -3850,7 +3850,7 @@ const Net={
     const v=Net.voice,ctx=Snd.ctx;if(!v||!ctx)return;
     let lvl=0;if(v.stream){const d=new Uint8Array(v.an.fftSize);v.an.getByteTimeDomainData(d);for(const x of d)lvl=Math.max(lvl,Math.abs(x-128));}
     v.level=lerp(v.level,lvl,0.5);if(v.level>7)v.hold=0.4;else v.hold-=dt;
-    const ptt=Settings.voiceMode==='ptt',held=!!(In.keys.KeyB||In.pttVR);
+    const ptt=Settings.voiceMode==='ptt',held=!!(In.keys.KeyB||In.pttVR||In.pttTouch);
     const talk=Net.micOn&&!!v.stream&&(ptt?held:v.hold>0);
     if(talk!==v.talking){v.talking=talk;v.gate.gain.setTargetAtTime(talk?1:0,ctx.currentTime,0.015);}
     const L=ctx.listener,h=S.me.head,fx=-Math.sin(S.me.yaw),fz=-Math.cos(S.me.yaw);
@@ -5203,7 +5203,7 @@ const Body={
     return best;},
   grabLimb(l,i){l.held=i;l.heldBy=S.myId;l.rest=true;l.v=[0,0,0];l.tw=0;l.twR=undefined;l.pcTw=0;Snd.limbGrab(l.p);buzz(i,0.5,40);this.bloodyHands(S.myId);l.inZ=false;
     if(l.own===S.myId&&((Gm.cuts[S.myId]|0)&l.bit)&&!(l.bit&48)&&!S.me.dead)
-      S.popups.push({t:'Your '+this.LNAME[l.bit]+'! '+(isVR()?'Hold it against the stump and twist your wrist to put it back on.':'Look down at your body and roll the mouse wheel to twist it back on.'),life:5});},
+      S.popups.push({t:'Your '+this.LNAME[l.bit]+'! '+(isVR()?'Hold it against the stump and twist your wrist to put it back on.':Touch.on?'Hold TWIST to put it back on.':'Look down at your body and roll the mouse wheel to twist it back on.'),life:5});},
   dropLimb(i,v){const l=this.heldLimb(i);if(!l)return;l.held=null;l.heldBy=null;l.rest=false;l.v=v?v.slice():[0,0,0];l.w=rand(-6,6);
     if(S.online)Net.all({t:'gmlrel',lid:l.lid,p:r3(l.p),v:r3(l.v)});},
   heldNet(){const o=[];for(const l of Gm.limbs)if(l.heldBy===S.myId)o.push([l.lid,...r3([l.p[0],l.p[1],l.p[2],l.a])]);return o.slice(0,2);},
@@ -5214,8 +5214,8 @@ const Body={
   net(m,from){
     if(m.t==='gmlatt'){if(m.id!==from||!(m.bit&15))return;Gm.cuts[from]=(Gm.cuts[from]|0)&~m.bit;const l=Gm.limbs.find(q=>q.lid===m.lid);if(l)Snd.reattach(l.p);Gm.limbs=Gm.limbs.filter(q=>q.lid!==m.lid);}
     else if(m.t==='gmlrel'){const l=Gm.limbs.find(q=>q.lid===m.lid);if(!l||l.heldBy!==from||!Array.isArray(m.p))return;l.heldBy=null;l.held=null;l.rest=false;l.p=m.p.slice(0,3);l.v=Array.isArray(m.v)?m.v.slice(0,3).map(x=>clamp(+x||0,-30,30)):[0,0,0];}},
-  pcTwist(dy){const l=this.heldLimb(1)||this.heldLimb(0);if(!l||l.own!==S.myId||S.menuOpen)return false;
-    if(S.me.pitch>-0.35)return true;if(!l.inZ){l.inZ=true;Snd.limbAlign(l.p);}Snd.twist(l.p,1.1);l.pcTw+=Math.sign(dy);l.a+=Math.sign(dy)*0.5;if(Math.abs(l.pcTw)>=3)this.attachLimb(l);return true;},
+  pcTwist(dy,force){const l=this.heldLimb(1)||this.heldLimb(0);if(!l||l.own!==S.myId||S.menuOpen)return false;
+    if(!force&&S.me.pitch>-0.35)return true;if(!l.inZ){l.inZ=true;Snd.limbAlign(l.p);}Snd.twist(l.p,1.1);l.pcTw+=Math.sign(dy);l.a+=Math.sign(dy)*0.5;if(Math.abs(l.pcTw)>=3)this.attachLimb(l);return true;},
   limbTick(dt){const m=S.me;
     for(let i=0;i<2;i++){const l=this.heldLimb(i);if(!l)continue;
       if(m.dead||(isVR()&&(((Gm.cuts[S.myId]|0)&(i===0?1:2))||!In.grab[i]))){const h=m.hands[i];this.dropLimb(i,h&&h.vel?h.vel.map(x=>x*1.3):null);continue;}
@@ -5336,7 +5336,7 @@ const Body={
     this.roundCues(dt);
     if(!isVR())this.overlay();
     if(!Settings.exTip&&S.mode==='play'&&!m.dead){Settings.exTip=1;saveSettings();
-      S.popups.push({t:isVR()?'Thumbs up = happy, thumbs down = angry. Grab one of your limbs and pull to rip it off.':'Show how you feel: T happy, Y angry. Hold H for the body wheel.',life:7});}
+      S.popups.push({t:isVR()?'Thumbs up = happy, thumbs down = angry. Grab one of your limbs and pull to rip it off.':(Touch.on?'Show how you feel with the happy and angry buttons. BODY lets you rip off a part.':'Show how you feel: T happy, Y angry. Hold H for the body wheel.'),life:7});}
   },
   // monster round sounds: random monster reveal, tolls at 60 and 30 s, 10 ticks, time up, music lift from 30 s
   roundCues(dt){const G=Gm.G;
@@ -5391,7 +5391,7 @@ const Body={
       x+='<div class="jt-death">'+(m.ripDeath?'You got ripped!':'You got wobbled!')+(held?'<small>You are out until the next round</small>':'<b>'+left+'</b>')+'</div>';}
     else if((cut&12)===12)x+='<div class="jt-chip">No legs: slow crawl</div>';
     else if((cut&3)===3)x+='<div class="jt-chip">No hands: you cannot grab or shoot</div>';
-    {const l=this.heldLimb(1)||this.heldLimb(0);if(l&&l.own===S.myId&&(cut&l.bit)&&!(l.bit&48)&&!m.dead)x+='<div class="jt-chip" style="bottom:64px;border-color:#3ddc97;background:rgba(21,60,45,.9)">'+(m.pitch>-0.35?'Look down at your body':'Roll the mouse wheel to twist it on')+' ('+Math.min(3,Math.abs(l.pcTw|0))+'/3)</div>';}
+    {const l=this.heldLimb(1)||this.heldLimb(0);if(l&&l.own===S.myId&&(cut&l.bit)&&!(l.bit&48)&&!m.dead)x+='<div class="jt-chip" style="bottom:'+(Touch.on?132:64)+'px;border-color:#3ddc97;background:rgba(21,60,45,.9)">'+(Touch.on?'Hold TWIST to put it back on':m.pitch>-0.35?'Look down at your body':'Roll the mouse wheel to twist it on')+' ('+Math.min(3,Math.abs(l.pcTw|0))+'/3)</div>';}
     if(this.wheel.on)x+=this.wheelHTML();
     return h+x;}
 };
@@ -6067,13 +6067,14 @@ const Touch={
 if(Touch.on){
   const css=document.createElement('style');css.textContent=
     '#touch{position:fixed;inset:0;z-index:5;display:none;touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}#menuBtn{z-index:6;right:auto;bottom:auto;left:50%;top:8px;margin-left:120px;width:48px;height:48px;font-size:22px}'+
-    '#touch .b{position:absolute;width:62px;height:62px;border-radius:50%;border:2px solid #ffffff66;background:#1c212499;color:#fff;font:700 13px system-ui,sans-serif;display:flex;align-items:center;justify-content:center}#touch .b.on{background:#e5b061cc}'+
+    '#touch .b{position:absolute;width:62px;height:62px;border-radius:50%;border:2px solid #1A1F2B;background:linear-gradient(#5B6680e6,#343D52e6);box-shadow:0 4px 0 rgba(0,0,0,.32);color:#fff;font:800 15px Nunito,system-ui,sans-serif;text-shadow:0 2px 2px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1}'+'#touch .b::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(#ffffff40,#ffffff10);border-radius:50% 50% 40% 40%/70% 70% 30% 30%;pointer-events:none}'+'#touch .b.on{background:linear-gradient(#FF7AB6,#D63477);transform:scale(.94)}#touch .b.sm{width:52px;height:52px;font-size:15px}#touch .b svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}'+'#touch .b.happy{background:linear-gradient(#FFD166f0,#E09A00f0);color:#3a2600;text-shadow:none}#touch .b.angry{background:linear-gradient(#FF6B88f0,#C2304Ff0)}#touch .b.mon{background:linear-gradient(#FFA23Af0,#B04E08f0)}#touch .b.go{background:linear-gradient(#34D08Ff0,#0E7F55f0)}#touch .b.talk{background:linear-gradient(#4FC3F7f0,#1A6FC4f0)}'+'#touch .b.happy.on,#touch .b.angry.on,#touch .b.talk.on,#touch .b.go.on,#touch .b.mon.on{filter:brightness(1.2);transform:scale(.94)}'+'#tWheel{position:absolute;left:50%;top:50%;width:0;height:0;display:none}#tWheel .w{position:absolute;width:104px;height:48px;margin:-24px -52px;border-radius:24px;border:2px solid #1A1F2B;background:linear-gradient(#5B6680f0,#343D52f0);box-shadow:0 4px 0 rgba(0,0,0,.32);color:#fff;font:800 17px Nunito,system-ui,sans-serif;display:flex;align-items:center;justify-content:center}'+'#tWheel .w.off{opacity:.45}#tWheel .w.on{background:linear-gradient(#FF6B88,#C2304F)}#tWheel .c{position:absolute;width:96px;height:96px;margin:-48px;border-radius:50%;background:rgba(22,28,42,.92);border:2px solid #1A1F2B;color:#D5DCE6;font:800 15px Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}#tWheel .c svg.sil{width:44px;height:44px}'+'#tWheel .c svg.sil *{fill:#D5DCE6}#tWheel .c svg.sil .gone{fill:#ffffff22}#tWheel .tip{position:absolute;left:-150px;width:300px;top:-205px;text-align:center;color:#fff;font:800 17px Nunito,system-ui,sans-serif;text-shadow:0 2px 4px #000a}'+
     '#tStick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid #ffffff55;background:#0003;display:none}#tStick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffffaa}'+
-    '#lockHint{display:none!important}@media(orientation:portrait){body::after{content:"Turn your phone sideways";position:fixed;inset:0;z-index:50;background:#1c2023;color:#fff;font:700 24px system-ui;display:flex;align-items:center;justify-content:center}}';
+    '#hud .jt-limbs{left:76px!important;top:130px!important}#hud .jt-chip{left:36%!important;bottom:96px!important}#lockHint{display:none!important}@media(orientation:portrait){body::after{content:"Turn your phone sideways";position:fixed;inset:0;z-index:50;background:#1c2023;color:#fff;font:700 24px system-ui;display:flex;align-items:center;justify-content:center}}';
   document.head.appendChild(css);
   const root=document.createElement('div');root.id='touch';root.innerHTML='<div id="tStick"><i></i></div>';document.body.appendChild(root);
   const stickEl=root.firstChild,knob=stickEl.firstChild;
-  const button=(label,right,bottom,press,release)=>{const b=document.createElement('div');b.className='b';b.textContent=label;b.style.cssText='right:calc('+right+'px + env(safe-area-inset-right));bottom:'+bottom+'px';
+  const button=(label,right,bottom,press,release,cls,icon,left)=>{const b=document.createElement('div');b.className='b'+(cls?' '+cls:'');if(icon)b.innerHTML=HUD_SVG(icon);else b.textContent=label;if(icon)b.setAttribute('aria-label',label);
+    b.style.cssText=left?'left:calc('+left+'px + env(safe-area-inset-left));top:'+bottom+'px':'right:calc('+right+'px + env(safe-area-inset-right));bottom:'+bottom+'px';
     b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();Snd.init();b.classList.add('on');press(b);},{passive:false});
     const up=e=>{e.preventDefault();e.stopPropagation();b.classList.remove('on');if(release)release(b);};b.addEventListener('touchend',up);b.addEventListener('touchcancel',up);root.appendChild(b);return b;};
   button('FIRE',22,96,()=>{Touch.fire=true;In.fireDown=true;const holding=S.props.some(p=>p.heldBy===S.myId);if(!S.me.gun&&!holding){In.grab[1]=true;In.grabEdge[1]=true;setTimeout(()=>In.grab[1]=false,60);}else if(!S.me.gun)In.grabEdge[1]=true;},()=>{Touch.fire=false;});
@@ -6082,7 +6083,25 @@ if(Touch.on){
   button('LOAD',22,176,()=>startReload());
   button('RUN',170,30,b=>{Touch.run=!Touch.run;},b=>{b.classList.toggle('on',Touch.run);});
   button('RIDE',170,104,()=>Planes.toggle());
-  const yBtn=button('POWER',96,200,()=>Gm.yPress()),cBtn=button('DOWN',22,256,()=>{Touch.down=true;},()=>{Touch.down=false;});
+  const yBtn=button('POWER',96,200,()=>Gm.yPress(),null,'mon'),cBtn=button('DOWN',22,256,()=>{Touch.down=true;},()=>{Touch.down=false;});
+
+  // 2026.12z: faces, body wheel, grab / twist a limb back on, push-to-talk
+  const hapB=button('Happy',0,78,()=>Body.gesture('happy',true),()=>Body.gesture('happy',false),'sm happy','happy',14);
+  const angB=button('Angry',0,138,()=>Body.gesture('angry',true),()=>Body.gesture('angry',false),'sm angry','angry',14);
+  const bodB=button('BODY',0,198,()=>Touch.wheel(!Touch.wheelOn),null,'sm','body',14);
+  const grabB=button('GRAB',244,30,()=>{In.grab[1]=true;In.grabEdge[1]=true;setTimeout(()=>In.grab[1]=false,60);});
+  let twT=null;const twStop=()=>{if(twT){clearInterval(twT);twT=null;Snd.twistStop();}};
+  const twB=button('TWIST',244,104,()=>{twStop();Body.pcTwist(1,true);twT=setInterval(()=>{if(!Body.pcTwist(1,true))twStop();},280);},twStop,'go');
+  const talkB=button('TALK',170,178,()=>{In.pttTouch=true;},()=>{In.pttTouch=false;},'talk','mic');
+  const tw=document.createElement('div');tw.id='tWheel';root.appendChild(tw);
+  Touch.wheelOn=false;
+  Touch.wheel=on=>{Touch.wheelOn=on;bodB.classList.toggle('on',on);if(!on){tw.style.display='none';return;}
+    const cut=Gm.cuts[S.myId]|0;let h='';
+    Body.WHEEL.forEach(([b,n],i)=>{const a=i*Math.PI/3,x=Math.sin(a)*140,y=-Math.cos(a)*120,off=(cut&b)||((cut&32)&&!(b&12));h+='<div class="w'+(off?' off':'')+'" data-b="'+b+'" style="left:'+x.toFixed(0)+'px;top:'+y.toFixed(0)+'px">'+n+'</div>';});
+    tw.innerHTML=h+'<div class="c">'+Body.sil(cut,0,0)+'Cancel</div>';tw.style.display='block';};
+  tw.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();const el=e.target.closest('.w,.c');if(!el)return;
+    if(el.classList.contains('c')){Touch.wheel(false);return;}if(el.classList.contains('off'))return;
+    el.classList.add('on');const b=+el.dataset.b;setTimeout(()=>{Touch.wheel(false);Body.selfRip(b);},90);},{passive:false});
   const move=t=>{const dx=t.clientX-Touch.stick.x,dy=t.clientY-Touch.stick.y,l=Math.hypot(dx,dy),k=l>55?55/l:1;Touch.x=dx*k/55;Touch.y=-dy*k/55;knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)';};
   root.addEventListener('touchstart',e=>{e.preventDefault();Snd.init();for(const t of e.changedTouches){
     if(t.clientX<innerWidth*0.4&&!Touch.stick){Touch.stick={id:t.identifier,x:t.clientX,y:t.clientY};stickEl.style.display='block';stickEl.style.left=t.clientX+'px';stickEl.style.top=t.clientY+'px';move(t);}
@@ -6104,7 +6123,12 @@ if(Touch.on){
     if(Touch.fire&&!S.menuOpen)In.fireHeld=true;
   };}
   setInterval(()=>{const show=S.mode==='play'&&!S.menuOpen&&!isVR();if(!show){Touch.stick=Touch.look=null;Touch.x=Touch.y=0;Touch.jump=Touch.fire=Touch.down=false;stickEl.style.display='none';}
-    root.style.display=show?'block':'none';yBtn.style.display=S.me.mon?'flex':'none';cBtn.style.display=Adm.isOwner()&&Adm.F.fly?'flex':'none';},150);
+    root.style.display=show?'block':'none';yBtn.style.display=S.me.mon?'flex':'none';
+    {const dead=S.me.dead,cut=Gm.cuts[S.myId]|0,l=Body.heldLimb(1)||Body.heldLimb(0),fl=x=>x?'flex':'none';
+      if((!show||dead)&&Touch.wheelOn)Touch.wheel(false);bodB.classList.toggle('on',Touch.wheelOn);hapB.style.display=angB.style.display=bodB.style.display=fl(!dead);
+      grabB.style.display=fl(!dead&&(cut&3)!==3);grabB.textContent=l?'DROP':'GRAB';
+      const tw2=!dead&&l&&l.own===S.myId&&(cut&l.bit)&&!(l.bit&48);twB.style.display=fl(tw2);if(!tw2)twStop();
+      const pt=S.online&&Settings.voiceMode==='ptt';talkB.style.display=fl(pt);if(!pt||!show)In.pttTouch=false;}cBtn.style.display=Adm.isOwner()&&Adm.F.fly?'flex':'none';},150);
 }
 // ---- boot ----
 applyMap(startMap());spawnNpcs();Mis.load();Mods.load();UI.reset();UI.render();
