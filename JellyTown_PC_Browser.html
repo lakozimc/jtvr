@@ -1226,7 +1226,7 @@ const ACC={white:hex(0xffffff),pink:hex(0xffb3c6),gold:hex(0xffd166),steel:hex(0
   dark:hex(0x15151c),lens:hex(0x20263a),frame:hex(0x5a3a22),phone:hex(0x22242a),phoneC:hex(0xff5fa2),scarf:hex(0xe63946),bow:hex(0xe63946),pack:hex(0xff9f43),packD:hex(0xd9822b),cape:hex(0xd62839)};
 const SHIRTS=[0xc8473f,0x2a8c80,0xe39a55,0x457b9d,0x7d5aa6,0xe8c25a,0x3fae8a,0xd6586e,0xf1efe8,0x22242a,0xe39aa8,0x8bb6cf];
 const Settings={server:'',cid:'',gore:true,name:'Player'+(Math.random()*900+100|0),vol:0.7,mic:true,snap:true,loco:'stick',armDrop:0.7,armPow:1,fit:null,pubLobby:true,voiceMode:'open',voice3d:true,voiceRange:35,voiceVol:1,turn:'',lobby:'my-lobby',sens:1,invertY:false,mouseLock:true,modEmail:'',modCode:'',gm:'sandbox',map:'town',music:'on',mix:null,exTip:0};
-const GAME_VER='jt-2026.14c';
+const GAME_VER='jt-2026.14d';
 try{const s=JSON.parse(localStorage.getItem('jtv')||'{}');Object.assign(Settings,s);}catch(e){}
 try{const q=new URLSearchParams(location.search).get('gm');if(q&&['sandbox','regular','hunt','monster','horror','midnight'].includes(q))Settings.gm=q;}catch(e){}
 if(!Settings.cid){Settings.cid=Math.random().toString(36).slice(2)+Date.now().toString(36);}
@@ -4842,7 +4842,7 @@ function loadFit(){const f=Settings.fit,m=S.me;if(!f)return;if(typeof f.shirt===
   for(const k of ['pants','shoes','hair'])if(typeof f[k]==='number')m.fit[k]=f[k];if(f.skin>=0&&f.skin<SKINS.length)m.fit.skin=f.skin|0;if(f.hs>=0&&f.hs<5)m.fit.hs=f.hs|0;if(ACCS.includes(f.acc))m.fit.acc=f.acc;}
 loadFit();
 // ===== game modes, monsters, store =====
-const MODES={sandbox:'Sandbox',regular:'Regular',hunt:'Find the NPC',monster:'Be the Monster',horror:'Horror',midnight:'Win By Midnight'};
+const MODES={sandbox:'Sandbox',regular:'Regular',hunt:'Find the NPC',monster:'Be the Monster',horror:'Horror',midnight:'Generate By Midnight'};
 const MODE_IDS=['sandbox','regular','hunt','monster','horror','midnight'];
 const MON={
   hunter:{name:'HUNTER',price:0,lvl:0,skin:0x3a9d4a,shirt:0x1f5f2c,hair:0x0e2b12,hat:'none',sc:1.45,desc:'Climbs walls. Rips body parts.'},
@@ -4954,7 +4954,7 @@ const Gm={
   newRound(){
     Gm.cuts={};const G=Gm.G;G.round++;G.st='play';G.msg='';G.over=0;G.sc=G.sc||{};
     if(Gm.mode!=='monster'&&Gm.mode!=='hunt'&&Gm.mode!=='horror'&&Gm.mode!=='midnight'){G.st='idle';return;}
-    G.tm=Gm.mode==='monster'?180:Gm.mode==='midnight'?360:300;
+    G.tm=Gm.mode==='monster'?180:Gm.mode==='midnight'?180:300;
     if(Gm.mode==='midnight')Gen.reset();
     if(Gm.mode==='horror'||Gm.mode==='midnight'){G.mon=null;G.hunter=null;S.npcs.length=0;for(const p of S.planes)if(p.traffic)p.drv=null;if(S.me.dead||G.round>1)respawnMe();for(const id of S.remote.keys())Net.relay(id,{t:'gmrev'});Horror.reset();Horror.round=G.round;Horror.caught=false;Gm.bcast();return;} // monster rounds: 3 minutes
     const ids=Gm.allIds(),pick=S.online?ids[Math.random()*ids.length|0]:S.myId;
@@ -4976,7 +4976,7 @@ const Gm={
     if(Gm.mode==='monster'){
       if(mon){m.mon=MON[G.mon&&G.mon.type]?G.mon.type:Store.d.eq;m.role='monster';equip(null);m.inv=[];m.hp=100;S.popups.push({t:'You are the '+MON[m.mon].name+' monster! 3 minutes to find everyone. Left click / trigger rips people apart.',life:6});Gm.sendType();}
       else S.popups.push({t:'A monster is hunting! Run and hide.',life:5});
-    }else if(Gm.mode==='midnight'){S.popups.push({t:'Win By Midnight: survive until 6:00 AM and get all 5 generators running. A monster is hunting you!',life:7});
+    }else if(Gm.mode==='midnight'){S.popups.push({t:'Generate By Midnight: survive until 3:00 AM and get all 5 generators running. A monster is hunting you!',life:7});
     }else if(Gm.mode==='horror'){S.popups.push({t:'Survive the night! A monster is hunting you. The green circle is a safe zone it cannot enter.',life:7});}else if(Gm.mode==='hunt'){
       if(hun){m.role='hunter';m.inv=[];equip('g13');giveAmmo();S.popups.push({t:'You are the HUNTER. Find the players pretending to be NPCs. Shooting real NPCs costs a point.',life:7});}
       else{m.role='hider';equip(null);m.inv=[];S.popups.push({t:'Act like an NPC! Walk around calmly and do not get shot.',life:7});}
@@ -5016,7 +5016,7 @@ const Gm={
         else if(G.tm<=0){G.st='over';G.over=9;G.msg='Time is up. The people survived!';Gm.bcast();}}
       else if(Gm.mode==='midnight'){alive=Gm.aliveReal(null);const gc=Gen.count();G.left=[alive,gc];
         if(alive===0){G.st='over';G.over=9;G.msg='The monster caught everyone. Nobody wins this night.';Gm.bcast();}
-        else if(G.tm<=0){G.st='over';G.over=9;G.msg=gc>=Gen.N?'6:00 AM and every generator is running! Survivors win $500.':'6:00 AM, but '+(Gen.N-gc)+' generator'+(Gen.N-gc>1?'s are':' is')+' still off. Nobody wins.';Gm.bcast();}}
+        else if(G.tm<=0){G.st='over';G.over=9;G.msg=gc>=Gen.N?'3:00 AM and every generator is running! Survivors win $500.':'3:00 AM, but '+(Gen.N-gc)+' generator'+(Gen.N-gc>1?'s are':' is')+' still off. Nobody wins.';Gm.bcast();}}
       else if(Gm.mode==='horror'){alive=Gm.aliveReal(null);G.left=[alive,0];if(G.tm<=0){G.st='over';G.over=9;G.msg='Dawn! The night is over. Survivors get $150.';Gm.bcast();}}
       else if(Gm.mode==='hunt'){alive=Gm.aliveReal(G.hunter);G.left=[alive,0];
         if(S.online&&S.remote.size>0&&alive===0){G.st='over';G.over=9;G.msg='All hiders found. Hunter: '+Gm.nameOf(G.hunter);Gm.bcast();}
@@ -5172,7 +5172,7 @@ const Gm={
     else if(Gm.mode==='hunt'){l.push('FIND THE NPC  '+(G.st==='play'?tm:'')+'  role: '+(m.role==='hunter'?'HUNTER':'HIDER'));
       const sc=Object.entries(G.sc||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,v])=>Gm.nameOf(id)+' '+v);if(sc.length)l.push('Points: '+sc.join(', '));if(G.msg)l.push(G.msg);}
     else if(Gm.mode==='regular')l.push('REGULAR MODE: survive and earn money');
-    else if(Gm.mode==='midnight'){l.push('WIN BY MIDNIGHT  '+(G.st==='play'?Gen.clock():'')+'  generators '+Gen.count()+'/'+Gen.N);const h=Gen.hint();if(h)l.push(h);if(G.msg)l.push(G.msg);}
+    else if(Gm.mode==='midnight'){l.push('GENERATE BY MIDNIGHT  '+(G.st==='play'?Gen.clock():'')+'  generators '+Gen.count()+'/'+Gen.N);const h=Gen.hint();if(h)l.push(h);if(G.msg)l.push(G.msg);}
     else if(Gm.mode==='horror'){l.push('HORROR  '+(G.st==='play'?tm+' until dawn':'')+(Horror.inSafe(m.x,m.z)?'  (safe zone)':''));if(G.msg)l.push(G.msg);}
     else if(m.mon){const T=MON[m.mon];l.push(T.name+': '+T.desc);if(m.mon==='krampus')l.push((m.xcd>0)?'Frost Blast ready in '+Math.ceil(m.xcd)+'s':'Frost Blast READY (G)');}
     if(m.frz>0)l.push('FROZEN '+m.frz.toFixed(1)+'s');
@@ -5535,7 +5535,7 @@ const Body={
       if(Horror.inSafe(S.me.x,S.me.z))x+='<div class="jt-safe">SAFE ZONE</div>';else if(Horror.b&&Horror.b.st==='chase'&&Math.hypot(Horror.b.x-S.me.x,Horror.b.z-S.me.z)<30)x+='<div class="jt-safe run">IT SEES YOU. RUN!</div>';}
     if(Gm.mode==='midnight'&&G.st==='play'){x+='<div class="jt-timer" style="width:auto;padding:0 18px">'+HUD_SVG('timer')+Gen.clock()+' &middot; generators '+Gen.count()+'/'+Gen.N+'</div>';const h=Gen.hint();if(h)x+='<div class="jt-safe'+(Gen.my>=0?'':' info')+'">'+escH(h)+'</div>';
       if(Horror.b&&Horror.b.st==='chase'&&!S.me.dead&&Math.hypot(Horror.b.x-S.me.x,Horror.b.z-S.me.z)<30)x+='<div class="jt-safe run" style="bottom:126px">IT SEES YOU. RUN!</div>';}
-    if(Gm.mode==='midnight'&&G.st==='over'){const w=/\$500/.test(G.msg||'');x+='<div class="jt-card'+(w?'':' warm')+'">'+(w?'You won by midnight!':'The night won')+'<small>'+escH(G.msg||'')+' The next night starts soon.</small></div>';}
+    if(Gm.mode==='midnight'&&G.st==='over'){const w=/\$500/.test(G.msg||'');x+='<div class="jt-card'+(w?'':' warm')+'">'+(w?'You win!':'The night won')+'<small>'+escH(G.msg||'')+' The next night starts soon.</small></div>';}
     if(Gm.mode==='horror'&&G.st==='over')x+='<div class="jt-card">Dawn!<small>The night is over. Everyone who was not caught gets $150. The next night starts soon.</small></div>';
     if(Gm.mode==='monster'&&G.st==='over'){const mw=/MONSTER WINS/i.test(G.msg||'');x+='<div class="jt-card'+(mw?' warm':'')+'">'+(mw?'Monster wins!':"Time's up!")+'<small>Nobody gets a reward this round. The next monster is picked at random.</small></div>';}
     if(this.rev){const r=this.rev;let t;if(r.t<1.6){const ids=Gm.allIds(),k=Math.floor(Math.sqrt(r.t/1.6)*14);t=Gm.nameOf(ids[k%ids.length]);}
@@ -6705,7 +6705,7 @@ const Horror={
     let gx,gz,sp;
     if(tgt&&td<32){if(b.st!=='chase'&&window.__growl)window.__growl([b.x,b.y+1.5,b.z],1.3);b.st='chase';gx=tgt.x;gz=tgt.z;
       if(td<7&&b.cd<=0){b.lunge=0.9;b.cd=4;}sp=(b.lunge>0?7.6:5.0)+ramp;}
-    else if(tgt&&Horror.mid()&&!Gen.busy(tgt.id)&&td>55){b.st='prowl';const gl=Gen.list.filter(g=>!g.done);const g=gl.length?gl[Math.floor(S.t/20)%gl.length]:null;gx=g?g.x+3:b.x;gz=g?g.z+3:b.z;sp=2.6+ramp;tgt=null;} // Win By Midnight: it patrols the generators and comes running when it hears repairs
+    else if(tgt&&Horror.mid()&&!Gen.busy(tgt.id)&&td>55){b.st='prowl';const gl=Gen.list.filter(g=>!g.done);const g=gl.length?gl[Math.floor(S.t/20)%gl.length]:null;gx=g?g.x+3:b.x;gz=g?g.z+3:b.z;sp=2.6+ramp;tgt=null;} // Generate By Midnight: it patrols the generators and comes running when it hears repairs
     else if(tgt){b.st='hunt';gx=tgt.x;gz=tgt.z;sp=(Horror.mid()&&Gen.busy(tgt.id)?3.4:2.8)+ramp;}
     else{b.st='prowl';const s=Horror.safe(),a=Math.atan2(b.x-s[0],b.z-s[1])+0.35;gx=s[0]+Math.sin(a)*(Horror.R+6);gz=s[1]+Math.cos(a)*(Horror.R+6);sp=2.2;}
     b.tgt=tgt?tgt.id:null;
@@ -6721,7 +6721,7 @@ const Horror={
       b.yaw=Math.atan2(-dx,-dz);b.spd=moved/dt;b.walk+=moved*3.2;}
     else b.spd=0;
     // the safe zone pushes it back out
-    const s=Horror.safe(),sd=Math.hypot(b.x-s[0],b.z-s[1]);if(sd<Horror.R+1.2){const k=(Horror.R+1.2)/Math.max(0.01,sd);b.x=s[0]+(b.x-s[0])*k;b.z=s[1]+(b.z-s[1])*k;}
+    const s=Horror.safe(),sd=Math.hypot(b.x-s[0],b.z-s[1]);if(!Horror.mid()&&sd<Horror.R+1.2){const k=(Horror.R+1.2)/Math.max(0.01,sd);b.x=s[0]+(b.x-s[0])*k;b.z=s[1]+(b.z-s[1])*k;}
     b.y=0;
     if(tgt&&td<1.25&&Math.abs(tgt.y-b.y)<1.6&&G.st==='play')Horror.kill(tgt.id,tgt);
   },
@@ -6746,7 +6746,7 @@ const Horror={
     const m=S.me;
     if(m.dead&&G.st==='play')Horror.caught=true;
     if(!S.host&&S.online&&Boost.has('stealth')){Horror._sT=(Horror._sT||0)-dt;if(Horror._sT<=0){Horror._sT=1;Net.toHost({t:'hst'});}}
-    if(Horror.mid()){if(G.st==='over'&&Horror.lastSt==='play'){if(/\$500/.test(G.msg||'')&&!Horror.caught&&!m.dead){reward(500,'You won by midnight! +$500');Gm.xp(120,'won the night');}else S.popups.push({t:G.msg||'The night is over',life:5});}Horror.lastSt=G.st;return;}
+    if(Horror.mid()){if(G.st==='over'&&Horror.lastSt==='play'){if(/\$500/.test(G.msg||'')&&!Horror.caught&&!m.dead){reward(500,'You win! All generators by 3:00 AM +$500');Gm.xp(120,'won the night');}else S.popups.push({t:G.msg||'The night is over',life:5});}Horror.lastSt=G.st;return;}
     // pay for every 15 s survived outside the safe zone
     if(G.st==='play'&&!m.dead&&!Horror.inSafe(m.x,m.z)){Horror.payT-=dt;if(Horror.payT<=0){Horror.payT=15;reward(5,'+$5 for surviving out there');}}
     if(G.st==='over'&&Horror.lastSt==='play'&&/Dawn/.test(G.msg||'')){if(!Horror.caught&&!m.dead){reward(150,'You survived the night! +$150');Gm.xp(60,'survived');Mis.add&&Mis.add('hsurv');}else S.popups.push({t:'Dawn. You were caught this night: no bonus.',life:4});}
@@ -6782,13 +6782,13 @@ const Horror={
 };
 window.__hpos=()=>Horror.pos();
 NET_EXT.hb=(m,f)=>Horror.net(m,f);NET_EXT.hk=(m,f)=>Horror.net(m,f);NET_EXT.hkf=(m,f)=>Horror.net(m,f);NET_EXT.hst=(m,f)=>Horror.net(m,f);
-// ===== 2026.14c: Win By Midnight =====
-// A night that runs from 12:00 AM to 6:00 AM (one game hour = one minute). The bot monster from Horror mode hunts you,
+// ===== 2026.14c: Generate By Midnight =====
+// A night that runs from 12:00 AM to 3:00 AM (one game hour = one minute). The bot monster from Horror mode hunts you,
 // there is no safe zone, and 5 generators stand around town. Hold E (VR: grip; phones and gamepads: stand still next to
-// it) to repair one. Win = still alive at 6:00 AM with every generator running: $500. Caught players sit out the night.
+// it) to repair one. Win = still alive at 3:00 AM with every generator running: $500. Caught players sit out the night.
 // The host owns the generators: players send 'grp' while they repair, the host sends 'gen' (spots and progress).
 const Gen={
-  N:5,TIME:40,list:[],work:{},sendT:0,repT:0,my:-1,stillT:0,lx:0,lz:0,hum:0,
+  N:5,TIME:25,list:[],work:{},sendT:0,repT:0,my:-1,stillT:0,lx:0,lz:0,hum:0,
   on(){return Gm.mode==='midnight'&&S.mode==='play';},
   reset(){const L=[];const s=World.PLACES.spawn;
     for(let k=0;k<400&&L.length<Gen.N;k++){const [x,z]=World.walkPoint();const ds=Math.hypot(x-s[0],z-s[1]);if(ds<25||ds>105)continue;if(L.some(g=>Math.hypot(g.x-x,g.z-z)<38))continue;L.push({x,z,v:0,done:false,act:0});}
@@ -6818,12 +6818,12 @@ const Gen={
     else if(m.t==='grp'&&Net.host){const i=m.i|0,r=S.remote.get(from);if(!r||r.dead||!Gen.list[i]||Math.hypot(Gen.list[i].x-r.x,Gen.list[i].z-r.z)>3.2)return;Gen.work[from]={i,until:S.t+0.4};}
     else if(m.t==='genf'&&!Net.host){feedLine('A generator is running ('+(m.c|0)+'/'+Gen.N+')');Snd.purchase();}
   },
-  clock(){const G=Gm.G,el=Math.max(0,Math.min(360,360-(G.tm||0))),h=Math.floor(el/60),mi=Math.floor(el%60);return(h===0?12:h)+':'+String(mi).padStart(2,'0')+' AM';},
+  clock(){const G=Gm.G,el=Math.max(0,Math.min(180,180-(G.tm||0))),h=Math.floor(el/60),mi=Math.floor(el%60);return(h===0?12:h)+':'+String(mi).padStart(2,'0')+' AM';},
   hint(){if(!Gen.on()||Gm.G.st!=='play')return '';const m=S.me;if(m.dead)return 'You were caught. Wait for the next night.';
     if(Gen.my>=0)return 'Repairing... '+Math.round(Gen.list[Gen.my].v*100)+'%';
     const i=Gen.near(m.x,m.z,2.2);if(i>=0)return isVR()?'Hold grip to repair the generator':Touch.on||(In.pad&&In.pad.on)?'Stand still here to repair the generator':'Hold E to repair the generator';
     let best=null,bd=1e9;for(const g of Gen.list){if(g.done)continue;const d=Math.hypot(g.x-m.x,g.z-m.z);if(d<bd){bd=d;best=g;}}
-    if(!best)return 'All generators run. Survive until 6:00 AM!';
+    if(!best)return 'All generators run. Survive until 3:00 AM!';
     const a=Math.atan2(-(best.x-m.x),-(best.z-m.z))-m.yaw;let r=Math.atan2(Math.sin(a),Math.cos(a));
     const dir=Math.abs(r)<0.5?'ahead':Math.abs(r)>2.6?'behind you':r>0?'to your left':'to your right';
     return 'Nearest generator: '+Math.round(bd)+' m '+dir;},
