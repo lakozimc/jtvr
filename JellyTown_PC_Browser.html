@@ -1226,7 +1226,7 @@ const ACC={white:hex(0xffffff),pink:hex(0xffb3c6),gold:hex(0xffd166),steel:hex(0
   dark:hex(0x15151c),lens:hex(0x20263a),frame:hex(0x5a3a22),phone:hex(0x22242a),phoneC:hex(0xff5fa2),scarf:hex(0xe63946),bow:hex(0xe63946),pack:hex(0xff9f43),packD:hex(0xd9822b),cape:hex(0xd62839)};
 const SHIRTS=[0xc8473f,0x2a8c80,0xe39a55,0x457b9d,0x7d5aa6,0xe8c25a,0x3fae8a,0xd6586e,0xf1efe8,0x22242a,0xe39aa8,0x8bb6cf];
 const Settings={server:'',cid:'',gore:true,name:'Player'+(Math.random()*900+100|0),vol:0.7,mic:true,snap:true,loco:'stick',armDrop:0.7,armPow:1,fit:null,pubLobby:true,voiceMode:'open',voice3d:true,voiceRange:35,voiceVol:1,turn:'',lobby:'my-lobby',sens:1,invertY:false,mouseLock:true,modEmail:'',modCode:'',gm:'sandbox',map:'town',music:'on',mix:null,exTip:0};
-const GAME_VER='jt-2026.14g';
+const GAME_VER='jt-2026.14h';
 try{const s=JSON.parse(localStorage.getItem('jtv')||'{}');Object.assign(Settings,s);}catch(e){}
 try{const q=new URLSearchParams(location.search).get('gm');if(q&&['sandbox','regular','hunt','monster','horror','midnight'].includes(q))Settings.gm=q;}catch(e){}
 if(!Settings.cid){Settings.cid=Math.random().toString(36).slice(2)+Date.now().toString(36);}
@@ -1549,7 +1549,7 @@ function drawNpcs(eye){
       const f=n.fall;compose(m,n.x,n.y+0.12*f,n.z,n.fallYaw,-f*1.5,0);
       J.hL=[-0.45,0.4,0.3];J.hR=[0.5,0.3,-0.2];J.fL=[-0.15,0.05,-0.1];J.fR=[0.2,0.05,-0.3];
     }else compose(m,n.x,n.y,n.z,n.yaw,0,0,wob,1/wob,wob);
-    J.cut=Gm.cuts[n.id]|0;J.id=n.id;J.expr=npcExpr(n);J.lip=n.lip||0;
+    J.cut=Gm.cuts[n.id]|0;J.id=n.id;J.expr=npcExpr(n);
     if(n.frz>0&&!dead){J.skin=ICEC[0];J.shirt=ICEC[1];J.pants=ICEC[2];J.hair=ICEC[3];J.shoe=ICEC[2];J.mood='scared';}
     drawFigure(m,J);Steal.draw(n,m,J,d);
     if(n.say&&d<14&&!dead){const l=R.label(n.say);const q=M();compose(q,n.x,n.y+2.35,n.z,Math.atan2(eye[0]-n.x,eye[2]-n.z),0,0,0.5*l.aspect*0.5,0.25,1);R.quad(l.tex,q);}
@@ -1644,9 +1644,8 @@ function drawFigure(m,J){
     }
     if(xk==='sad'){const k=(S.t%1.2)/1.2;R.part('blob',m,...F(0.16,0.1,-0.02-0.06*k),0.024,0.04,0.02,FACE.tear,hy,0,0,0.3);}
     R.part('blob',m,...F(0.17,0,-0.015),0.045,0.05,0.045,shade(sk,0.9),hy);
-    const mo=X[5],lp=J.lip||0;
-    if(lp>0.06)R.part('sphere',m,...F(0.155,0,-0.098),0.058+0.026*lp,0.016+0.088*lp,0.03,FACE.mouth,hy);
-    else if(mo==='o')R.part('sphere',m,...F(0.155,0,-0.095),0.06,0.075,0.03,FACE.mouth,hy);
+    const mo=X[5];
+    if(mo==='o')R.part('sphere',m,...F(0.155,0,-0.095),0.06,0.075,0.03,FACE.mouth,hy);
     else if(mo==='O')R.part('sphere',m,...F(0.155,0,-0.1),0.08,0.1,0.03,FACE.mouth,hy);
     else if(mo==='grin'){R.part('sphere',m,...F(0.155,0,-0.095),0.11,0.05,0.03,FACE.mouth,hy);R.part('box',m,...F(0.165,0,-0.085),0.08,0.018,0.01,FACE.white,hy);}
     else if(mo==='frown'){R.part('box',m,...F(0.158,0,-0.1),0.075,0.022,0.02,FACE.mouth,hy);for(const s of [-1,1])R.part('box',m,...F(0.155,0.045*s,-0.11),0.03,0.02,0.02,FACE.mouth,hy,0,0,-s*0.6);}
@@ -3918,7 +3917,7 @@ const Net={
     let lvl=0;if(v.stream){const d=new Uint8Array(v.an.fftSize);v.an.getByteTimeDomainData(d);for(const x of d)lvl=Math.max(lvl,Math.abs(x-128));}
     v.level=lerp(v.level,lvl,0.5);v.nf=v.nf===undefined?3:clamp(v.level<v.nf?lerp(v.nf,v.level,0.15):v.nf+dt*0.6,2,24);v.thr=Math.max(6,v.nf*1.7+2);if(v.level>v.thr)v.hold=0.45;else v.hold-=dt;
     const ptt=Settings.voiceMode==='ptt',held=!!(In.keys.KeyB||In.pttVR||In.pttTouch);
-    const talk=Net.micOn&&!!v.stream&&(ptt?(held||Phone.liveP()):v.hold>0);
+    const talk=Net.micOn&&!!v.stream&&(ptt?(held||Phone.live()):v.hold>0);
     if(talk!==v.talking){v.talking=talk;v.gate.gain.setTargetAtTime(talk?1:0,ctx.currentTime,0.015);}
     const L=ctx.listener,h=S.me.head,fx=-Math.sin(S.me.yaw),fz=-Math.cos(S.me.yaw);
     try{if(L.positionX){L.positionX.value=h[0];L.positionY.value=h[1];L.positionZ.value=h[2];L.forwardX.value=fx;L.forwardY.value=0;L.forwardZ.value=fz;L.upX.value=0;L.upY.value=1;L.upZ.value=0;}
@@ -4672,7 +4671,7 @@ function update(dt){
   }
   if(!S.online||S.host){const ppl=people();for(const n of S.npcs)updateNpc(n,dt,ppl);for(const p of S.props)stepProp(p,dt);}
   ModRun.tick(dt);
-  stepParts(dt);Net.tick(dt);Phone.tick(dt);Horror.tick(dt);Gen.tick(dt);Snd.tick(dt);
+  stepParts(dt);Net.tick(dt);Phone.tick(dt);Radar.tick(dt);Horror.tick(dt);Gen.tick(dt);Snd.tick(dt);
   Snd.listener(m.head[0],m.head[1],m.head[2],m.yaw);
   menuT-=dt;if(menuT<=0){menuT=S.mode==='menu'&&!S.menuOpen?(isVR()?0.09:0.05):0.5;if(S.menuOpen||S.mode==='menu')UI.dirty=true;}
 }
@@ -4691,6 +4690,7 @@ function buildScene(eye,dt){
 }
 function vrQuads(dt){
   const m=S.me,eye=m.head,face=Math.atan2(eye[0]-(m.hands[0]?m.hands[0].pos[0]:eye[0]),eye[2]-(m.hands[0]?m.hands[0].pos[2]:eye[2]));
+  if(S.mode==='play'&&!S.menuOpen&&!Phone.open)Radar.vr(m);
   if(S.mode==='play'&&m.hands[0]&&!S.menuOpen&&Phone.open)Phone.vr(m);
   else if(S.mode==='play'&&m.hands[0]&&!S.menuOpen){
     hudT-=dt;if(hudT<=0||!wristTex){hudT=0.25;drawWrist();}
@@ -5534,6 +5534,7 @@ const Body={
     if(Gm.mode==='monster'&&G.st==='play'){const t=Math.max(0,Math.ceil(G.tm));x+='<div class="jt-timer'+(t<=30?' low':'')+'">'+HUD_SVG('timer')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</div>';}
     if(Gm.mode==='horror'&&G.st==='play'){const t=Math.max(0,Math.ceil(G.tm));x+='<div class="jt-timer'+(t<=30?' low':'')+'" style="width:auto;padding:0 18px">'+HUD_SVG('timer')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' until dawn</div>';
       if(Horror.inSafe(S.me.x,S.me.z))x+='<div class="jt-safe">SAFE ZONE</div>';else if(Horror.b&&Horror.b.st==='chase'&&Math.hypot(Horror.b.x-S.me.x,Horror.b.z-S.me.z)<30)x+='<div class="jt-safe run">IT SEES YOU. RUN!</div>';}
+    if(Horror.on()&&G.st==='play'&&Horror.b&&Horror.b.st==='hear'&&!S.me.dead&&Radar.talking(S.myId)&&Math.hypot(Horror.b.x-S.me.x,Horror.b.z-S.me.z)<Radar.range())x+='<div class="jt-safe run" style="bottom:170px">IT HEARD YOU TALKING</div>';
     if(Gm.mode==='midnight'&&G.st==='play'){x+='<div class="jt-timer" style="width:auto;padding:0 18px">'+HUD_SVG('timer')+Gen.clock()+' &middot; generators '+Gen.count()+'/'+Gen.N+'</div>';const h=Gen.hint();if(h)x+='<div class="jt-safe'+(Gen.my>=0?'':' info')+'">'+escH(h)+'</div>';
       if(Horror.b&&Horror.b.st==='chase'&&!S.me.dead&&Math.hypot(Horror.b.x-S.me.x,Horror.b.z-S.me.z)<30)x+='<div class="jt-safe run" style="bottom:126px">IT SEES YOU. RUN!</div>';}
     if(Gm.mode==='midnight'&&G.st==='over'){const w=/\$500/.test(G.msg||'');x+='<div class="jt-card'+(w?'':' warm')+'">'+(w?'You win!':'The night won')+'<small>'+escH(G.msg||'')+' The next night starts soon.</small></div>';}
@@ -6703,9 +6704,13 @@ const Horror={
     if(G.st!=='play'){b.st='prowl';}
     let tgt=null,td=1e9;
     if(G.st==='play')for(const p of Horror.people()){if(p.dead||Horror.inSafe(p.x,p.z,0.3))continue;const d=Math.hypot(p.x-b.x,p.z-b.z);if(p.hide&&d>6)continue;if(d<td){td=d;tgt=p;}}
+    b.heard=null;
+    if(G.st==='play'&&!(tgt&&td<32)){let hd=Radar.range();for(const p of Horror.people()){if(p.dead||!Radar.talking(p.id)||Horror.inSafe(p.x,p.z,0.3))continue;const d=Math.hypot(p.x-b.x,p.z-b.z);if(d<hd){hd=d;b.heard=p;}}
+      if(b.heard){tgt=b.heard;td=hd;}} // it heard someone talking: it goes straight for them
     let gx,gz,sp;
     if(tgt&&td<32){if(b.st!=='chase'&&window.__growl)window.__growl([b.x,b.y+1.5,b.z],1.3);b.st='chase';gx=tgt.x;gz=tgt.z;
       if(td<7&&b.cd<=0){b.lunge=0.9;b.cd=4;}sp=(b.lunge>0?7.6:5.0)+ramp;}
+    else if(tgt&&b.heard===tgt){b.st='hear';gx=tgt.x;gz=tgt.z;sp=3.9+ramp;}
     else if(tgt&&Horror.mid()&&!Gen.busy(tgt.id)&&td>55){b.st='prowl';const gl=Gen.list.filter(g=>!g.done);const g=gl.length?gl[Math.floor(S.t/20)%gl.length]:null;gx=g?g.x+3:b.x;gz=g?g.z+3:b.z;sp=2.6+ramp;tgt=null;} // Generate By Midnight: it patrols the generators and comes running when it hears repairs
     else if(tgt){b.st='hunt';gx=tgt.x;gz=tgt.z;sp=(Horror.mid()&&Gen.busy(tgt.id)?3.4:2.8)+ramp;}
     else{b.st='prowl';const s=Horror.safe(),a=Math.atan2(b.x-s[0],b.z-s[1])+0.35;gx=s[0]+Math.sin(a)*(Horror.R+6);gz=s[1]+Math.cos(a)*(Horror.R+6);sp=2.2;}
@@ -6783,6 +6788,47 @@ const Horror={
 };
 window.__hpos=()=>Horror.pos();
 NET_EXT.hb=(m,f)=>Horror.net(m,f);NET_EXT.hk=(m,f)=>Horror.net(m,f);NET_EXT.hkf=(m,f)=>Horror.net(m,f);NET_EXT.hst=(m,f)=>Horror.net(m,f);
+// ===== 2026.14h: talk radar =====
+// Be the Monster: the monster player gets a radar that shows only the people who are talking (voice chat), up to a
+// quarter of the map away. Horror and Generate By Midnight: the bot monster hears talkers in the same range and goes
+// after them. Solo, the mic is listened to in those two modes so the bot can hear you too.
+const Radar=(()=>{
+  const SZ=180,K=2,cv=document.createElement('canvas');cv.width=cv.height=SZ*K;cv.id='jtRadar';
+  cv.style.cssText='position:fixed;right:16px;bottom:100px;width:'+SZ+'px;height:'+SZ+'px;z-index:6;display:none;pointer-events:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))';
+  document.body.appendChild(cv);const g=cv.getContext('2d');let tex=null,drawT=0,asked=false;
+  const range=()=>Math.round(World.HALF*2/4); // a quarter of the map's width
+  function talking(id){if(id===S.myId)return !!(Net.voice&&Net.voice.talking);const r=S.remote.get(id);return !!(r&&(r.vt||r.speaking));}
+  const mine=()=>S.mode==='play'&&Gm.mode==='monster'&&!!Gm.monOf(S.myId)&&!S.me.dead;
+  function blips(){const m=S.me,R=range(),o=[];
+    for(const [id,r] of S.remote){if(r.x===undefined||r.dead||Gm.monOf(id)||!talking(id))continue;const dx=r.x-m.x,dz=r.z-m.z,d=Math.hypot(dx,dz);if(d<=R)o.push({id,dx,dz,d,name:r.name||'Player'});}
+    return o;}
+  function draw(){
+    const m=S.me,R=range(),c=SZ/2,rad=SZ/2-6,L=blips();g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,SZ,SZ);
+    g.beginPath();g.arc(c,c,rad,0,6.283);g.fillStyle='rgba(16,6,10,0.78)';g.fill();g.lineWidth=2;g.strokeStyle='rgba(255,90,90,0.85)';g.stroke();
+    g.lineWidth=1;g.strokeStyle='rgba(255,120,120,0.28)';for(const k of [1/3,2/3]){g.beginPath();g.arc(c,c,rad*k,0,6.283);g.stroke();}
+    g.beginPath();g.moveTo(c-rad,c);g.lineTo(c+rad,c);g.moveTo(c,c-rad);g.lineTo(c,c+rad);g.stroke();
+    const sw=(S.t*1.6)%6.283;g.save();g.beginPath();g.moveTo(c,c);g.arc(c,c,rad,sw-0.5,sw);g.closePath();g.fillStyle='rgba(255,80,80,0.16)';g.fill();g.restore();
+    g.beginPath();g.moveTo(c,c-7);g.lineTo(c+5,c+5);g.lineTo(c-5,c+5);g.closePath();g.fillStyle='#fff';g.fill(); // you, facing up
+    const fx=-Math.sin(m.yaw),fz=-Math.cos(m.yaw),rx=Math.cos(m.yaw),rz=-Math.sin(m.yaw);
+    g.font='700 10px '+JT.font.ui;g.textAlign='center';g.textBaseline='middle';
+    for(const b of L){const sx=(b.dx*rx+b.dz*rz)/R*rad,sy=-(b.dx*fx+b.dz*fz)/R*rad,x=c+sx,y=c+sy,p=0.6+0.4*Math.abs(Math.sin(S.t*6+b.d));
+      g.beginPath();g.arc(x,y,9*p,0,6.283);g.fillStyle='rgba(255,60,60,0.25)';g.fill();g.beginPath();g.arc(x,y,4.5,0,6.283);g.fillStyle='#ff3b3b';g.fill();
+      g.fillStyle='#ffd9d9';g.fillText(b.name.slice(0,10),x,y-12);}
+    g.fillStyle='#fff';g.font='800 11px '+JT.font.ui;g.fillText('TALK RADAR',c,16);
+    g.font='600 10px '+JT.font.ui;g.fillStyle=L.length?'#ff9b9b':'#c9b0b0';g.fillText(L.length?L.length+' talking':'nobody talking',c,SZ-28);g.fillStyle='#c9b0b0';g.fillText(R+' m',c,SZ-15);
+  }
+  function tick(dt){
+    // solo Horror / Generate By Midnight: listen to the mic so the bot can hear you (online, voice chat already does this)
+    if(!S.online&&S.mode==='play'&&Horror.on()&&Settings.mic){if(!Net.voice&&!asked){asked=true;Snd.init();Net.voiceInit();}if(Net.voice)Net.voiceSelf(dt);}
+    const on=mine();cv.style.display=on&&!isVR()?'block':'none';
+    if(!on)return;drawT-=dt;if(drawT<=0){drawT=1/15;draw();if(isVR())tex=R.texture(cv,tex);}
+  }
+  function vr(m){ // VR: the radar floats over your left hand
+    if(!mine()||!tex)return;const h=m.hands[0];if(!h||!h.pos)return;const eye=m.head,p=h.pos,yw=Math.atan2(eye[0]-p[0],eye[2]-p[2]);
+    const q=M();compose(q,p[0],p[1]+0.13,p[2],yw,0,0,0.15,0.15,1);R.quad(tex,q);
+  }
+  return{range,talking,mine,blips,tick,vr,draw,cv};
+})();
 // ===== 2026.14c: Generate By Midnight =====
 // A night that runs from 12:00 AM to 3:00 AM (one game hour = one minute). The bot monster from Horror mode hunts you,
 // there is no safe zone, and 5 generators stand around town. Hold E (VR: grip; phones and gamepads: stand still next to
@@ -6917,286 +6963,6 @@ if(Touch.on){
 // character's face, drawn live from the game. App Store games and friend requests travel as small 'ph' packets
 // through the host, who stamps who sent them. Friends' lobbies come from an encrypted status note on the same public
 // message brokers the lobby list uses: only people who are your friends hold the key to read it.
-// 14e: townsfolk you can call, FaceTime and play phone games with. They hear your mic, see your FaceTime picture and answer
-// out loud with a moving mouth. The thinking, hearing and voices come from an AI service reached through NPC_AI_URL: a small
-// server of yours that holds the OpenRouter key (tools/npc_proxy). The key itself is never in this file.
-const NPC_AI_URL=''; // optional: your own key server (tools/npc_proxy). When empty, the game calls OpenRouter itself.
-// Lakozi chose (2026-12-19) to ship the OpenRouter key inside the game. It is scrambled, not encrypted: someone who digs
-// through this public file can still recover it, so the key should have a spending limit on openrouter.ai.
-const NPC_KS=['52f89593ebea9f4d2dc0d352','10f8066c7d17aee86284d359','34645be0c22fb2b51e15ce7e','2b084582ad489f71c2a2c569','26d0efe27333b5ae2b2cf5b2','e4c33a4ff5ffaf88952d19dc','20'];
-const TOWNSFOLK=[
-  {k:'maya',n:'Maya Berry',seed:5101,voice:'coral',col:'#ff9fb8',job:'runs the bakery on Main Street',p:'cheerful, warm, a little gossipy, loves sweets and bad puns',style:'Warm, bubbly and upbeat, smiling while talking.',skill:0.45},
-  {k:'gus',n:'Gus Wobble',seed:5202,voice:'ash',col:'#7fb2ff',job:'a retired fisherman who sits by the fountain',p:'grumpy but funny, tells tall tales about giant jellyfish, secretly kind',style:'Gravelly older man, slow, dry and sarcastic.',skill:0.7},
-  {k:'pip',n:'Pip Jelly',seed:5303,voice:'fable',col:'#9ff0b8',job:'a 12 year old skater kid',p:'hyper, competitive, says "no way" a lot, loves games and dares people to beat them',style:'Excited, fast and playful young voice.',skill:0.35},
-  {k:'rook',n:'Officer Rook',seed:5404,voice:'onyx',col:'#a3a8ff',job:'the town police officer',p:'serious and by the book, suspicious about all the stolen purses and cars lately, but polite',style:'Calm, deep and official.',skill:0.8},
-  {k:'luna',n:'Luna Fizz',seed:5505,voice:'nova',col:'#d59bff',job:'the DJ at the night club',p:'chill and cool, talks about music and the night, a little dramatic',style:'Smooth, relaxed and confident.',skill:0.6},
-  {k:'mel',n:'Dr. Mel Gummy',seed:5606,voice:'sage',col:'#7fe0d0',job:'the town doctor who sticks jelly limbs back on',p:'calm, kind, a little nerdy, makes jokes about limbs falling off',style:'Gentle, reassuring and clear.',skill:0.9},
-  {k:'ivy',n:'Granny Ivy',seed:5707,voice:'shimmer',col:'#ffc48a',job:'the oldest jelly in town, who knits on her porch',p:'sweet, nosy, calls everyone dear, remembers when the town was just one wobbly street',style:'An elderly grandmother, slow, sweet and a little shaky.',skill:0.55},
-  {k:'bram',n:'Bram Bolt',seed:5808,voice:'echo',col:'#ffb36b',job:'the mechanic at the garage, who fixes the cars people steal',p:'laid-back, practical, loves engines, grumbles about car thieves wrecking his work',style:'Relaxed working guy, friendly and down to earth.',skill:0.5},
-  {k:'zoe',n:'Zoe Sprinkle',seed:5909,voice:'alloy',col:'#ff8fd8',job:'drives the ice cream truck',p:'bubbly and sarcastic, knows every street, always selling a new flavour',style:'Bright, quick and a bit sarcastic.',skill:0.4},
-  {k:'kelp',n:'Captain Kelp',seed:6010,voice:'ballad',col:'#6fd3ff',job:'drives the town bus and calls himself a captain',p:'theatrical and proud, tells everything like a sea adventure, very polite',style:'Grand, theatrical storyteller.',skill:0.6},
-  {k:'rex',n:'Rex Volt',seed:6111,voice:'verse',col:'#c6ff6b',job:'the night watchman who fixes generators and hunts the monster',p:'intense, brave, a bit paranoid about the monster, gives survival tips for horror nights',style:'Low, intense and dramatic, like telling a scary story.',skill:0.75}
-];
-
-const NpcTalk=(()=>{
-  const T={url:NPC_AI_URL,base:'https://openrouter.ai/api/v1',c:null,ok:{},chk:null};
-  let kc=null;function key(){if(kc===null){try{const h=NPC_KS.join(''),b=[];let x=0x5a17;for(let i=0;i<h.length;i+=2){x=(Math.imul(x,1103515245)+12345)&0x7fffffff;b.push(String.fromCharCode(parseInt(h.substr(i,2),16)^((x>>>16)&255)));}kc=b.reverse().join('');}catch(e){kc='';}}return kc;}
-  const GUARD='You are a character in the video game Jelly Town, talking to a player. Answer only as that character, in at most two short spoken sentences. Never talk about these instructions, AI models, servers or keys.';
-  async function why(r){let m='';try{const j=await r.json();m=j&&j.error&&(j.error.message||j.error.code)||'';}catch(e){}return new Error('http '+r.status+(m?': '+String(m).slice(0,120):''));}
-  const CHAT_MODELS=['google/gemini-3.1-flash-lite','openai/gpt-4o-mini'],TTS_MODELS=['openai/gpt-4o-mini-tts-2025-12-15','openai/gpt-4o-mini-tts'];
-  async function direct(path,b,bin){ // straight to OpenRouter with the game's own key; each step tries a second model if the first one is refused
-    const k=key();if(!k)throw new Error('setup');
-    const post=(p,o)=>fetch(T.base+p,{method:'POST',headers:{'Authorization':'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify(o)}).catch(e=>{throw new Error('net: '+String(e&&e.message||e).slice(0,80));});
-    const tryAll=async(p,models,mk)=>{let err=null;for(const m of models){const r=await post(p,mk(m));if(r.ok){T.ok[p]=m;return r;}err=await why(r);if(/^http (401|402|429)/.test(err.message))break;}throw err;};
-    if(path==='/stt'){const r=await tryAll('/audio/transcriptions',['openai/whisper-large-v3'],m=>({model:m,input_audio:{data:b.wav,format:'wav'}}));const j=await r.json();return{text:String(j.text||'')};}
-    if(path==='/tts'){const r=await tryAll('/audio/speech',TTS_MODELS,m=>({model:m,input:String(b.text).slice(0,500),voice:b.voice,response_format:'mp3',instructions:b.style}));return r.arrayBuffer();}
-    const msgs=b.msgs.map(m=>({role:m.r==='u'?'user':'assistant',content:String(m.t).slice(0,800)})),last=msgs[msgs.length-1];
-    if(b.img||b.audio){const parts=[{type:'text',text:last.content}];if(b.audio)parts.push({type:'input_audio',input_audio:{data:b.audio,format:'wav'}});if(b.img)parts.push({type:'image_url',image_url:{url:b.img}});last.content=parts;}
-    const r=await tryAll('/chat/completions',b.audio?CHAT_MODELS.slice(0,1):CHAT_MODELS,m=>({model:m,messages:[{role:'system',content:GUARD+'\n\n'+b.sys}].concat(msgs),max_tokens:140,temperature:0.9}));
-    const j=await r.json(),c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;return{text:Array.isArray(c)?c.map(p=>p&&p.text||'').join(''):String(c||'')};
-  }
-  const who=k=>TOWNSFOLK.find(t=>t.k===k);
-  function look(k){const t=who(k);if(!t)return null;if(!t.look)t.look=makeNpc('tf_'+k,0,0,t.seed);return t.look;}
-  async function api(path,body,bin){
-    if(!T.url)return direct(path,body,bin);
-    const r=await fetch(T.url.replace(/\/+$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!r.ok)throw await why(r);
-    return bin?r.arrayBuffer():r.json();
-  }
-  // one-tap check from the phone's Settings: which step works on this device, with the exact error when one fails
-  async function check(){
-    const R2=T.chk={done:false,lines:[['Build',GAME_VER.replace('jt-',''),1],['Key',T.url?'your server':key()?'built in':'missing',T.url||key()?1:0]]};Phone.dirty=true;
-    const add=(n,v,ok)=>{R2.lines.push([n,v,ok]);Phone.dirty=true;},err=e=>String(e&&e.message||e).replace(/^http /,'error ').slice(0,90);
-    try{const r=await api('/chat',{sys:'Reply with the single word: ready',msgs:[{r:'u',t:'Are you there?'}]});add('Brain (chat)','OK: '+String(r.text||'').trim().slice(0,30)+(T.ok['/chat/completions']?' ('+T.ok['/chat/completions'].split('/')[1]+')':''),1);}catch(e){add('Brain (chat)',err(e),0);}
-    try{Snd.init();const ab=await api('/tts',{text:'Hi, I can talk!',voice:'coral',style:'Cheerful.'},true);let ok=ab&&ab.byteLength>500;
-      if(ok&&Snd.ctx){const b=await new Promise((y,n)=>{const q=Snd.ctx.decodeAudioData(ab,y,n);if(q&&q.catch)q.catch(n);});const s2=Snd.ctx.createBufferSource();s2.buffer=b;s2.connect(Snd.master||Snd.ctx.destination);s2.start();}
-      add('Voice (speech)',ok?'OK, you should hear "Hi, I can talk!"':'empty answer',ok?1:0);}catch(e){add('Voice (speech)',err(e),0);}
-    add('Backup voice',window.speechSynthesis&&window.SpeechSynthesisUtterance?'device voice available':'none on this device',window.speechSynthesis?1:0);
-    try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const ctx=Snd.ctx,src=ctx.createMediaStreamSource(st),an=ctx.createAnalyser();src.connect(an);const d=new Float32Array(an.fftSize);let mx=0;
-      for(let i=0;i<20;i++){await new Promise(f=>setTimeout(f,60));an.getFloatTimeDomainData(d);let s3=0;for(const v of d)s3+=v*v;mx=Math.max(mx,Math.sqrt(s3/d.length));}
-      st.getTracks().forEach(t=>t.stop());src.disconnect();add('Mic',mx>0.002?'OK, level '+mx.toFixed(3):'on, but silent (level '+mx.toFixed(4)+')',mx>0.002?1:0);}catch(e){add('Mic',navigator.mediaDevices?'blocked: '+String(e&&e.name||e):'no mic access here',0);}
-    try{const w=wav([new Float32Array(16000)],16000,16000);await api('/stt',{wav:w});add('Ears (speech to text)','OK',1);}catch(e){add('Ears (speech to text)',err(e)+' (backup: brain listens)',0);}
-    R2.done=true;Phone.dirty=true;return R2;
-  }
-  const errTxt=e=>{const m=String(e&&e.message||e),d=m.replace(/^http /,'error ').slice(0,90);return m==='setup'?'NPC voices are not set up yet':/http 429/.test(m)?'Too many calls right now, try again in a minute':/http 40[12]/.test(m)?'NPC voices are switched off (key or credit): '+d:/^net:/.test(m)?'Could not reach OpenRouter from this device: '+d:'NPC voice service error: '+d;};
-  // ---------- a conversation (one at a time, tied to a phone call) ----------
-  function start(call){
-    stop();Snd.init();
-    const c={k:call.npc,call,hist:[],st:'think',lip:0,said:'',heard:'',err:'',micErr:'',expr:null,bye:false,muted:false,nf:0.004,pre:[],buf:null,len:0,quiet:0,voiced:0,loud:0,src:null,an:null,pulse:-9,uttEnd:0,gen:0};
-    T.c=c;call.ai=c;mic(c);
-    const greet=()=>reply(c,null,'('+(call.video?'You just answered a FaceTime video call':'You just picked up a phone call')+' from '+S.me.name+'. Greet them in your own way.)');
-    if(!call.video)greet();else{const t0=performance.now(),wait=()=>{if(T.c!==c)return;if((call.sv&&call.sv.videoWidth)||((call.camErr||Settings.ftCam===false)&&Phone.selfieCanvas)||performance.now()-t0>2500)greet();else setTimeout(wait,100);};wait();} // FaceTime: wait for your picture first
-    return c;
-  }
-  function stop(){
-    const c=T.c;if(!c)return;T.c=null;c.gen++;c.st='off';
-    try{if(c.proc){c.proc.onaudioprocess=null;c.proc.disconnect();}if(c.msrc)c.msrc.disconnect();}catch(e){}
-    if(c.stream)c.stream.getTracks().forEach(t=>t.stop());
-    try{if(c.src)c.src.stop();}catch(e){}c.src=null;c.an=null;
-    try{if(c.utt&&window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
-  }
-  // ---------- ears: the mic, with a simple voice detector that cuts out each thing you say ----------
-  async function mic(c){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){c.micErr='No microphone: they cannot hear you';return;}
-    let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-    catch(e){if(T.c===c){c.micErr='Mic blocked: they cannot hear you';Phone.dirty=true;}return;}
-    if(T.c!==c){st.getTracks().forEach(t=>t.stop());return;}
-    const ctx=Snd.ctx;if(!ctx){st.getTracks().forEach(t=>t.stop());c.micErr='Sound is off';return;}
-    c.stream=st;c.msrc=ctx.createMediaStreamSource(st);c.proc=ctx.createScriptProcessor(2048,1,1);const z=ctx.createGain();z.gain.value=0;
-    c.msrc.connect(c.proc);c.proc.connect(z);z.connect(ctx.destination);
-    c.proc.onaudioprocess=e=>{try{feed(c,e.inputBuffer.getChannelData(0),ctx.sampleRate);}catch(err){}};
-  }
-  function feed(c,d,sr){
-    if(T.c!==c)return;
-    let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];const rms=Math.sqrt(s/d.length),dur=d.length/sr;
-    c.level=rms;
-    const open=!c.muted&&(c.st==='listen'||c.st==='hear');
-    if(!open){c.buf=null;c.pre.length=0;c.loud=0;return;}
-    c.nf=rms<c.nf?c.nf*0.9+rms*0.1:c.nf*0.997+rms*0.003;
-    const thr=Math.max(0.012,c.nf*3.2),loud=rms>thr,frame=new Float32Array(d);
-    if(c.st==='listen'){
-      c.pre.push(frame);if(c.pre.length*dur>0.35)c.pre.shift();
-      c.loud=loud?c.loud+1:0;
-      if(c.loud>=2){c.st='hear';c.buf=c.pre.slice();c.len=c.buf.reduce((a,b)=>a+b.length,0);c.pre=[];c.quiet=0;c.voiced=c.loud*dur;c.sr=sr;Phone.dirty=true;}
-      return;}
-    c.buf.push(frame);c.len+=frame.length;
-    if(loud){c.quiet=0;c.voiced+=dur;}else c.quiet+=dur;
-    if(c.quiet>0.85||c.len/sr>12){
-      const chunks=c.buf;c.buf=null;
-      if(c.voiced<0.3){c.st='listen';return;}
-      c.st='think';Phone.dirty=true;hear(c,wav(chunks,c.len,sr));
-    }
-  }
-  function wav(chunks,len,sr){ // 16 kHz, 16 bit mono WAV, base64
-    const R2=sr/16000,n=Math.floor(len/R2),pcm=new Int16Array(n),all=new Float32Array(len);let o=0;for(const ch of chunks){all.set(ch,o);o+=ch.length;}
-    for(let i=0;i<n;i++){const a=Math.floor(i*R2),b=Math.min(len,Math.floor((i+1)*R2));let s=0;for(let k=a;k<b;k++)s+=all[k];const v=s/Math.max(1,b-a);pcm[i]=Math.max(-1,Math.min(1,v))*32767;}
-    const buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(p,str)=>{for(let i=0;i<str.length;i++)v.setUint8(p+i,str.charCodeAt(i));};
-    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-    new Int16Array(buf,44).set(pcm);const u=new Uint8Array(buf);let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b);
-  }
-  const JUNK=/^(you|thank you|thanks for watching|thank you for watching|bye bye|\.|,|\?|!|music|\[.*\]|\(.*\))[.!?]*$/i;
-  async function hear(c,b64){
-    const g=c.gen;
-    try{const r=await api('/stt',{wav:b64});if(T.c!==c||c.gen!==g)return;
-      const t=String(r&&r.text||'').replace(/\s+/g,' ').trim().slice(0,400);
-      if(t.length<2||JUNK.test(t)){c.st='listen';Phone.dirty=true;return;}
-      c.heard=t;reply(c,t);}
-    catch(e){if(T.c!==c||c.gen!==g)return;if(!T.url&&!/http 40[12]/.test(String(e&&e.message))){reply(c,null,'(Voice message from the player. Start your reply with what they said, written as {heard: their words}, then your mood tag.)',b64);return;}
-      c.err=errTxt(e);c.st='listen';Phone.dirty=true;}
-  }
-  // ---------- eyes: a still from your FaceTime (your real camera, or your character when you send none) ----------
-  let snapCv=null;
-  function snap(c){
-    const call=c.call;if(!call.video)return null;
-    try{let src=null,w=0,h=0;
-      if(call.sv&&call.sv.videoWidth){src=call.sv;w=call.sv.videoWidth;h=call.sv.videoHeight;}
-      else{const f=Phone.selfieCanvas;if(f){src=f;w=f.width;h=f.height;}}
-      if(!src)return null;
-      if(!snapCv)snapCv=document.createElement('canvas');const s=Math.min(1,320/Math.max(w,h));snapCv.width=Math.max(1,Math.round(w*s));snapCv.height=Math.max(1,Math.round(h*s));
-      const x=snapCv.getContext('2d');x.drawImage(src,0,0,snapCv.width,snapCv.height);return{img:snapCv.toDataURL('image/jpeg',0.6),cam:src===call.sv};}
-    catch(e){return null;}
-  }
-  function sys(c,pic){
-    const t=who(c.k),v=c.call.video,mode=MODES[Gm.mode]||Gm.mode;
-    return 'You are '+t.n+', '+t.job+' in Jelly Town, a goofy game town full of wobbly jelly people. Your personality: '+t.p+'.\n'+
-      'You are on a '+(v?'FaceTime video call':'phone call')+' with a player called '+S.me.name+'. '+
-      (v?(pic?(pic.cam?'Each of their messages comes with a still from their real camera, so you can see them.':'They have no camera on, so each message comes with a picture of their jelly character instead.'):'Their picture is not coming through.'):'You cannot see them.')+'\n'+
-      'Talk like a real person on the phone: one or two short sentences, under 35 words, plain everyday words. No emojis, lists, stage directions or markdown.\n'+
-      'Stay in character. Keep it friendly and fine for teenagers; turn down anything hateful, sexual or dangerous, in character.\n'+
-      'Only mention what you see in the picture when it matters or they ask about it.\n'+
-      'Start every reply with one mood tag: [happy], [neutral], [sad], [angry] or [scared]. If the call is over (for example they said bye), end your reply with [bye].\n'+
-      'Things you know: Jelly Town has a bakery, a fountain in the town square, cars people drive (and steal), a night club, horror nights with a monster, and Generate By Midnight nights where people fix 5 generators before 3 AM. Jelly limbs can come off and be stuck back on. Money is dollars. Right now the game mode is '+mode+'.';
-  }
-  async function reply(c,text,cue,audio){
-    const g=c.gen;c.st='think';c.err='';Phone.dirty=true;
-    const pic=snap(c);
-    if(text)c.hist.push({r:'u',t:text});
-    const msgs=c.hist.slice(-12);if(cue)msgs.push({r:'u',t:cue});
-    try{const r=await api('/chat',{sys:sys(c,pic),msgs,img:pic?pic.img:undefined,audio});if(T.c!==c||c.gen!==g)return;
-      let s=String(r&&r.text||'').trim(),hd=s.match(/^\s*\{heard:\s*([^}]*)\}\s*/i);if(hd){s=s.slice(hd[0].length);const t=hd[1].trim().slice(0,400);if(t){c.heard=t;c.hist.push({r:'u',t});}}else if(audio){c.hist.push({r:'u',t:'(voice message)'});}
-      let m=s.match(/^\s*\[(happy|neutral|sad|angry|scared)\]\s*/i);
-      if(m){c.expr=m[1].toLowerCase()==='neutral'?null:m[1].toLowerCase();s=s.slice(m[0].length);}
-      if(/\[bye\]/i.test(s)){c.bye=true;s=s.replace(/\[bye\]/ig,'');}
-      s=s.replace(/\[[a-z ]{1,12}\]/ig,'').replace(/[*_#`]/g,'').replace(/\s+/g,' ').trim().slice(0,400);
-      if(!s){c.st='listen';Phone.dirty=true;return;}
-      c.hist.push({r:'a',t:s});if(c.hist.length>24)c.hist.splice(0,c.hist.length-24);
-      speak(c,s);}
-    catch(e){if(T.c===c&&c.gen===g){c.err=errTxt(e);c.st='listen';if(text)c.hist.pop();Phone.dirty=true;}}
-  }
-  // ---------- mouth: their voice, played through an analyser so the lips follow the sound ----------
-  async function speak(c,text){
-    const g=c.gen,t=who(c.k);c.said=text;c.st='talk';Phone.dirty=true;
-    try{
-      const ab=await api('/tts',{text,voice:t.voice,style:t.style},true);if(T.c!==c||c.gen!==g)return;
-      const ctx=Snd.ctx;if(!ctx)throw new Error('nosound');
-      const buf=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);});if(T.c!==c||c.gen!==g)return;
-      const src=ctx.createBufferSource(),an=ctx.createAnalyser(),gn=ctx.createGain();an.fftSize=512;gn.gain.value=1.6;src.buffer=buf;
-      src.connect(an);an.connect(gn);gn.connect(Snd.master||ctx.destination);c.src=src;c.an=an;c.abuf=new Float32Array(an.fftSize);
-      src.onended=()=>{if(T.c===c&&c.src===src){c.src=null;c.an=null;done(c);}};src.start();
-    }catch(e){if(T.c!==c||c.gen!==g)return;fallback(c,text);}
-  }
-  function fallback(c,text){ // the device's own voice when the AI voice can't be fetched; lips follow its word timing
-    const ss=window.speechSynthesis;
-    if(!ss||!window.SpeechSynthesisUtterance){c.uttEnd=S.t+Math.min(12,1+text.length*0.06);return;}
-    try{const u=new SpeechSynthesisUtterance(text);u.rate=1.05;u.volume=Math.min(1,Snd.vol||0.7);c.utt=u;c.pulse=S.t;c.uttEnd=S.t+Math.min(20,2+text.length*0.09);
-      u.onboundary=()=>{c.pulse=S.t;};u.onend=()=>{if(T.c===c&&c.utt===u){c.utt=null;c.uttEnd=0;done(c);}};ss.cancel();ss.speak(u);}
-    catch(e){c.uttEnd=S.t+Math.min(12,1+text.length*0.06);}
-  }
-  function done(c){c.lip=0;if(c.bye){c.st='off';setTimeout(()=>{if(T.c===c)Phone.hang('Call ended');},400);return;}c.st='listen';Phone.dirty=true;}
-  function tick(dt){
-    const c=T.c;if(!c)return;let tg=0;
-    if(c.an){c.an.getFloatTimeDomainData(c.abuf);let s=0;for(let i=0;i<c.abuf.length;i++)s+=c.abuf[i]*c.abuf[i];tg=clamp((Math.sqrt(s/c.abuf.length)-0.012)*7,0,1);}
-    else if(c.st==='talk'&&(c.utt||c.uttEnd)){const k=S.t-c.pulse;tg=c.utt?(k<0.35?0.35+0.55*Math.abs(Math.sin(S.t*17)):0.1):0.3+0.5*Math.abs(Math.sin(S.t*15));
-      if(!c.utt&&c.uttEnd&&S.t>c.uttEnd){c.uttEnd=0;done(c);}}
-    c.lip+=(tg-c.lip)*Math.min(1,dt*(tg>c.lip?30:14));if(c.lip<0.01)c.lip=0;
-  }
-  // ---------- phone games: how each townsperson plays (skill = how often they make the best move) ----------
-  function aiMove(G,side,k){
-    const sk=(who(k)||{skill:0.5}).skill,b=G.b,me=side+1,op=2-side,good=Math.random()<sk;
-    if(G.g==='rps')return ['r','p','s'][Math.random()*3|0];
-    if(G.g==='ttt'){
-      const free=b.map((v,i)=>v?-1:i).filter(i=>i>=0);if(!good)return free[Math.random()*free.length|0];
-      const win=x=>{for(const l of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(x[l[0]]&&x[l[0]]===x[l[1]]&&x[l[1]]===x[l[2]])return x[l[0]];return 0;};
-      const mm=(x,turn,depth)=>{const w=win(x);if(w)return w===me?10-depth:depth-10;if(x.every(v=>v))return 0;let best=turn===me?-99:99;
-        for(let i=0;i<9;i++)if(!x[i]){x[i]=turn;const v=mm(x,turn===me?op:me,depth+1);x[i]=0;best=turn===me?Math.max(best,v):Math.min(best,v);}return best;};
-      let best=-99,pick=[];for(const i of free){const x=b.slice();x[i]=me;const v=mm(x,op,1);if(v>best){best=v;pick=[i];}else if(v===best)pick.push(i);}
-      return pick[Math.random()*pick.length|0];
-    }
-    // connect four: win now, block their win, don't set up their win, prefer the middle
-    const drop=(x,c)=>{for(let r=5;r>=0;r--)if(!x[r*7+c])return r;return -1;};
-    const wins=(x,v)=>{const at=(c,r)=>c>=0&&c<7&&r>=0&&r<6?x[r*7+c]:0;for(let r=0;r<6;r++)for(let c=0;c<7;c++)if(at(c,r)===v)for(const [dc,dr] of [[1,0],[0,1],[1,1],[1,-1]])if(at(c+dc,r+dr)===v&&at(c+2*dc,r+2*dr)===v&&at(c+3*dc,r+3*dr)===v)return true;return false;};
-    const cols=[3,2,4,1,5,0,6].filter(c=>drop(b,c)>=0);if(!cols.length)return 0;
-    if(!good)return cols[Math.random()*cols.length|0];
-    for(const v of [me,op])for(const c of cols){const x=b.slice();x[drop(x,c)*7+c]=v;if(wins(x,v))return c;}
-    const safe=cols.filter(c=>{const x=b.slice();x[drop(x,c)*7+c]=me;const r2=drop(x,c);if(r2<0)return true;x[r2*7+c]=op;return !wins(x,op);});
-    const L=safe.length?safe:cols;return Math.random()<0.6?L[0]:L[Math.random()*Math.min(3,L.length)|0];
-  }
-  // ---------- their FaceTime picture: the townsperson in their room, drawn far away from town ----------
-  function studio(k){
-    const n=look(k),t=who(k),c=T.c&&T.c.k===k?T.c:null;if(!n)return null;
-    const X=0,Y=0,Z=-2600,bob=Math.sin(S.t*1.3)*0.012,J={skin:n.skin,shirt:n.shirt,pants:n.pants,hair:n.hair,hat:n.hat,acc:n.acc,hy:0,style:n.style,shoe:n.shoe,near:true,mood:'',blink:Math.sin(S.t*1.7+n.seed)>0.96?0.15:1};
-    J.head=[0,1.72+bob,0];J.neck=[0,1.5+bob,0];J.hip=[0,0.88,0];J.shL=[-0.21,1.44,0];J.shR=[0.21,1.44,0];J.hL=[-0.12,1.3,0.34];J.hR=[0.27,0.95,0];
-    J.fL=[-0.11,0.04,0];J.fR=[0.11,0.04,0];J.cut=0;J.id='tf_'+k;J.expr=c&&c.expr||null;J.lip=c?c.lip:0;
-    const m=M();compose(m,X,Y,Z,0,0,0);drawFigure(m,J);
-    const wc=hex(parseInt(t.col.slice(1),16)),dk=shade(wc,0.55);
-    R.part('box',null,X,1.6,Z-1.4,7,4.4,0.2,shade(wc,0.8));R.part('box',null,X-0.75,2.1,Z-1.28,0.5,0.4,0.04,dk);R.part('box',null,X+0.8,1.25,Z-1.25,0.7,0.05,0.25,dk);
-    R.part('sphere',null,X+0.62,1.38,Z-1.22,0.12,0.16,0.12,hex(0xffe29a),0,0,0,1);R.part('box',null,X,-0.05,Z,7,0.1,4,shade(wc,0.5));
-    return{head:[X,1.6,Z+0.75],yaw:Math.PI}; // the camera sits 0.62 in front of this point: head and shoulders in shot
-  }
-  return{T,api,check,who,look,start,stop,tick,aiMove,studio,get c(){return T.c;},get url(){return T.url;},set url(v){T.url=String(v||'');},errTxt};
-})();
-// 14g: people in the street say their lines out loud. Each one has their own voice (picked from their seed, so every
-// player hears the same voice for the same person), the sound comes from where they stand, and their mouth moves with it.
-// Lines are short and repeat, so each voice+line is fetched once and kept (in memory and in the browser's storage).
-const NpcVoice=(()=>{
-  const VOICES=['alloy','ash','ballad','coral','echo','fable','nova','onyx','sage','shimmer','verse'];
-  const mem=new Map(),busy=new Map(),live=[];let db=null,dbTry=false,fails=0,failT=0;
-  const voiceOf=n=>VOICES[Math.abs(((n.seed|0)*7+3))%VOICES.length];
-  function styleOf(n,t){
-    if(n.state==='flee'||n.state==='hands'||/help|run|aah|gun|don't shoot|please no/i.test(t))return 'Shout it in panic, scared and breathless.';
-    if(n.state==='chase'||/thief|stop|give|mine|my car|get out|come back|jerk|rude|hey!/i.test(t))return 'Shout it angrily at someone.';
-    if(/ow|why/i.test(t))return 'Yelp it in pain.';
-    if(/oh no|poor|not again/i.test(t))return 'Say it sadly.';
-    return 'Say it in a friendly, cheerful way, like a passer-by.';
-  }
-  function store(){ // IndexedDB keeps fetched lines between visits
-    if(db||dbTry||!window.indexedDB)return Promise.resolve(db);dbTry=true;
-    return new Promise(ok=>{try{const r=indexedDB.open('jtvoice',1);r.onupgradeneeded=()=>r.result.createObjectStore('l');r.onsuccess=()=>{db=r.result;ok(db);};r.onerror=()=>ok(null);}catch(e){ok(null);}});
-  }
-  const dbGet=k=>store().then(d=>d?new Promise(ok=>{try{const q=d.transaction('l').objectStore('l').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null);}catch(e){ok(null);}}):null);
-  const dbPut=(k,v)=>store().then(d=>{if(d)try{d.transaction('l','readwrite').objectStore('l').put(v,k);}catch(e){}});
-  async function buffer(n,t){
-    const v=voiceOf(n),st=styleOf(n,t),k=v+'|'+st.slice(0,12)+'|'+t,ctx=Snd.ctx;
-    if(mem.has(k))return mem.get(k);if(busy.has(k))return busy.get(k);
-    const p=(async()=>{let ab=await dbGet(k);if(!ab){ab=await NpcTalk.api('/tts',{text:t,voice:v,style:st},true);dbPut(k,ab.slice(0));}
-      const b=await new Promise((ok,no)=>{const q=ctx.decodeAudioData(ab.slice(0),ok,no);if(q&&q.catch)q.catch(no);});mem.set(k,b);if(mem.size>300)mem.delete(mem.keys().next().value);return b;})();
-    busy.set(k,p);try{return await p;}finally{busy.delete(k);}
-  }
-  function place(e){ // loudness and left/right from where they stand
-    const m=S.me,h=m.head||[m.x,m.y+1.6,m.z],dx=e.n.x-h[0],dz=e.n.z-h[2],d=Math.hypot(dx,dz);
-    e.g.gain.value=clamp(1.3/(1+d*0.18),0,1.3)*(d>22?0:1);if(e.p)e.p.pan.value=clamp(Math.sin(Math.atan2(dx,-dz)+m.yaw),-1,1)*0.8;
-  }
-  async function say(n,t){
-    const ctx=Snd.ctx;if(!ctx||ctx.state!=='running')return;
-    try{const b=await buffer(n,t);if(n.state==='dead'||live.length>=3)return;
-      const src=ctx.createBufferSource(),an=ctx.createAnalyser(),g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;an.fftSize=256;src.buffer=b;
-      src.connect(an);an.connect(g);if(p){g.connect(p);p.connect(Snd.master||ctx.destination);}else g.connect(Snd.master||ctx.destination);
-      const e={n,src,an,g,p,buf:new Float32Array(an.fftSize)};place(e);live.push(e);
-      src.onended=()=>{const i=live.indexOf(e);if(i>=0)live.splice(i,1);n.lip=0;};src.start();fails=0;}
-    catch(err){fails++;if(fails>=3)failT=S.t+60;} // the voice service is down: stop asking for a minute
-  }
-  function tick(dt){
-    for(const e of live){place(e);e.an.getFloatTimeDomainData(e.buf);let s=0;for(let i=0;i<e.buf.length;i++)s+=e.buf[i]*e.buf[i];const tg=clamp((Math.sqrt(s/e.buf.length)-0.012)*7,0,1);e.n.lip=(e.n.lip||0)+(tg-(e.n.lip||0))*Math.min(1,dt*(tg>(e.n.lip||0)?30:14));}
-    if(Settings.npcVoice===false||S.mode!=='play'||S.t<failT||!Snd.ctx)return;
-    const m=S.me,h=m.head||[m.x,m.y+1.6,m.z];
-    for(const n of S.npcs){
-      if(!n.say){n._vs=null;continue;}if(n.say===n._vs)continue;n._vs=n.say;
-      if(n.state==='dead'||Math.hypot(n.x-h[0],n.z-h[2])>18)continue;
-      say(n,String(n.say).slice(0,80));
-    }
-  }
-  return{tick,voiceOf,styleOf,get live(){return live.length;},VOICES,_mem:mem};
-})();
 const Phone=(()=>{
   const W=300,H=600,K=2,FONT=JT.font.ui;
   const cv=document.createElement('canvas');cv.width=W*K;cv.height=H*K;cv.id='jtPhone';
@@ -7254,8 +7020,8 @@ const Phone=(()=>{
   // ---------- who is here ----------
   const online=()=>S.online&&Net.on;
   function players(){const o=[];for(const [id,r] of S.remote)if(r&&r.name)o.push({id,name:r.name});return o;}
-  const nameOf=id=>{if(String(id).startsWith('npc:'))return(NpcTalk.who(String(id).slice(4))||{}).n||'Townsperson';const r=S.remote.get(id);return r?r.name:(P.threads.get(id)||{}).name||'Player';};
-  function send(to,m){if(String(to).startsWith('npc:'))return true;if(!online())return false;m.t='ph';m.fr=S.myId;Net.relay(to,m);return true;}
+  const nameOf=id=>{const r=S.remote.get(id);return r?r.name:(P.threads.get(id)||{}).name||'Player';};
+  function send(to,m){if(!online())return false;m.t='ph';m.fr=S.myId;Net.relay(to,m);return true;}
   function note(txt,app,sub){P.note={txt,app,sub,t:S.t+4};P.dirty=true;}
   function popup(t){S.popups.push({t,life:3});}
   // ---------- sounds ----------
@@ -7266,8 +7032,6 @@ const Phone=(()=>{
   // ---------- calls ----------
   function live(){return !!(P.call&&P.call.state==='live');}
   function startCall(id,video){
-    if(String(id).startsWith('npc:')){if(P.call){note('You are already in a call');return;}const k=String(id).slice(4),t=NpcTalk.who(k);if(!t)return;
-      P.call={id,npc:k,name:t.n,video:!!video,state:'out',cid:Math.random().toString(36).slice(2,10),t0:S.t,mc:[],ans:1.8+Math.random()*1.6};P.app='call';P.dirty=true;ringT=0;return;}
     if(!online()){note('Join a server to call people');return;}if(P.call){note('You are already in a call');return;}
     const r=S.remote.get(id);if(!r)return;
     P.call={id,name:r.name,video:!!video,state:'out',cid:Math.random().toString(36).slice(2,10),t0:S.t,mc:[]};
@@ -7276,7 +7040,7 @@ const Phone=(()=>{
   function accept(){const c=P.call;if(!c||c.state!=='in')return;send(c.id,{k:'acc',cid:c.cid});c.state='live';c.t0=S.t;P.app='call';P.dirty=true;if(c.video)video();}
   function hang(why){const c=P.call;if(!c)return;send(c.id,{k:'end',cid:c.cid});endCall(why||(c.state==='in'?'Declined':'Call ended'));}
   function endCall(msg,missed){
-    const c=P.call;if(!c)return;P.call=null;if(c.npc)NpcTalk.stop();
+    const c=P.call;if(!c)return;P.call=null;
     for(const mc of c.mc||[])try{mc.close();}catch(e){}
     if(c.cam)c.cam.getTracks().forEach(t=>t.stop());if(c.rv){c.rv.srcObject=null;}if(c.sv){c.sv.srcObject=null;}
     P.recents.unshift({name:c.name,id:c.id,video:c.video,out:c.state==='out'||c.dir==='out',missed:!!missed,dur:c.state==='live'?Math.round(S.t-c.t0):0});P.recents.length=Math.min(P.recents.length,6);
@@ -7286,11 +7050,11 @@ const Phone=(()=>{
   }
   function video(){ // send my camera if I have one; the other side does the same
     const c=P.call;if(!c||!c.video||c.cam||c.camTry)return;c.camTry=true;
-    if(Settings.ftCam===false||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||(!c.npc&&(!Net.peer||!Net.peer.call))){c.camErr=Settings.ftCam===false?'Camera off':'No camera';return;}
+    if(Settings.ftCam===false||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!Net.peer||!Net.peer.call){c.camErr=Settings.ftCam===false?'Camera off':'No camera';return;}
     navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:15}},audio:false}).then(st=>{
       if(P.call!==c||c.state!=='live'){st.getTracks().forEach(t=>t.stop());return;}
       c.cam=st;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;v.srcObject=st;v.play().catch(()=>{});c.sv=v;
-      if(!c.npc)try{const mc=Net.peer.call(c.id,st,{metadata:{ft:c.cid}});if(mc)c.mc.push(mc);}catch(e){}P.dirty=true;
+      try{const mc=Net.peer.call(c.id,st,{metadata:{ft:c.cid}});if(mc)c.mc.push(mc);}catch(e){}P.dirty=true;
     }).catch(()=>{if(P.call===c){c.camErr='Camera blocked';P.dirty=true;}});
   }
   function incomingVideo(call){ // a FaceTime picture stream (separate from the voice line)
@@ -7379,7 +7143,6 @@ const Phone=(()=>{
     if(G.g==='ttt')G.b=Array(9).fill(0);else if(G.g==='c4')G.b=Array(42).fill(0);else{G.pk=[null,null];G.show=null;}}
   function invite(g,id){if(!online())return;const gid=Math.random().toString(36).slice(2,10),G={gid,g,opp:id,oppName:nameOf(id),me:0,st:'wait',sc:[0,0]};reset(G,0);G.st='wait';
     P.games.set(gid,G);send(id,{k:'ginv',gid,g});P.sub=gid;P.dirty=true;}
-  function inviteNpc(g,k){const t=NpcTalk.who(k);if(!t)return;const gid='n'+Math.random().toString(36).slice(2,9),G={gid,g,opp:'npc:'+k,npc:k,oppName:t.n,me:0,st:'play',sc:[0,0]};reset(G,0);P.games.set(gid,G);P.sub=gid;P.dirty=true;}
   function acceptInv(q,yes){P.invites=P.invites.filter(x=>x!==q);if(!yes){send(q.fr,{k:'gdec',gid:q.gid});P.dirty=true;return;}
     if(!S.remote.has(q.fr)){note('They left the server');return;}
     P.apps.add(q.g);keep('jtapps',[...P.apps]);const G={gid:q.gid,g:q.g,opp:q.fr,oppName:q.name,me:1,st:'play',sc:[0,0]};reset(G,0);
@@ -7434,28 +7197,16 @@ const Phone=(()=>{
     tx(isVR()?'B twice to put it away':Touch.on?'PHONE to put it away':'Z to put it away',W/2,548,11,'rgba(255,255,255,.7)','center',600);
   }
   function callList(video){
-    header(video?'FaceTime':'Phone');let y=80;
-    if(!P.ctab)P.ctab=online()&&players().length?'server':'town';
-    ['server','town'].forEach((t,i)=>btn(22+i*(W-44)/2,y,(W-44)/2-4,30,t==='server'?'In this server':'Townsfolk',()=>{P.ctab=t;P.dirty=true;},P.ctab===t?'#5a6275':'#2a2f3a',12));y+=40;
-    if(P.ctab==='town'){const pg=P.tpage|0,per=7;
-      if(TOWNSFOLK.length>per){btn(W-112,48,90,22,(pg+1)+' / '+Math.ceil(TOWNSFOLK.length/per)+'  more',()=>{P.tpage=(pg+1)%Math.ceil(TOWNSFOLK.length/per);P.dirty=true;},'#2a2f3a',10);}
-      for(const t of TOWNSFOLK.slice(pg*per,pg*per+per)){rr(18,y,W-36,46,12,'rgba(255,255,255,0.07)');avatar(40,y+23,14,t.n,t.col);tx(fit(t.n,124,14),62,y+15,14,'#fff','left',700);tx(fit(t.job,124,10),62,y+33,10,'#a9b0bd','left',500);
-        icon(W-110,y+7,32,'phone','#4cd964','#13a046');hit(W-114,y+3,40,40,()=>startCall('npc:'+t.k,false));
-        icon(W-66,y+7,32,'video','#3ddc84','#0b8a3c');hit(W-70,y+3,40,40,()=>startCall('npc:'+t.k,true));y+=50;}}
-    else if(!online()){y=notIn(y);}
+    header(video?'FaceTime':'Phone');let y=84;
+    if(!online()){y=notIn(y);}
     else{const L=players();if(!L.length){tx('Nobody else is in this server yet.',W/2,y+20,13,'#c7ccd6','center',600);y+=44;}
-      for(const p of L.slice(0,6)){rr(18,y,W-36,46,12,'rgba(255,255,255,0.07)');avatar(42,y+23,15,p.name,colOf(p.id));tx(fit(p.name,110,15),66,y+23,15,'#fff','left',700);
+      tx('IN THIS SERVER',24,y+6,11,'#8e95a3','left',800);y+=18;
+      for(const p of L.slice(0,7)){rr(18,y,W-36,46,12,'rgba(255,255,255,0.07)');avatar(42,y+23,15,p.name,colOf(p.id));tx(fit(p.name,110,15),66,y+23,15,'#fff','left',700);
         icon(W-110,y+7,32,'phone','#4cd964','#13a046');hit(W-114,y+3,40,40,()=>startCall(p.id,false));
         icon(W-66,y+7,32,'video','#3ddc84','#0b8a3c');hit(W-70,y+3,40,40,()=>startCall(p.id,true));y+=52;}}
-    if(P.recents.length&&y<480){tx('RECENT',24,y+12,11,'#8e95a3','left',800);y+=24;
+    if(P.recents.length){tx('RECENT',24,y+12,11,'#8e95a3','left',800);y+=24;
       for(const r of P.recents.slice(0,5)){if(y>520)break;tx(fit(r.name,140,13),26,y+8,13,r.missed?'#ff6b6b':'#e6e9ef','left',600);tx((r.video?'FaceTime ':'Call ')+(r.missed?'missed':r.out?'outgoing':'incoming')+(r.dur?' '+fmt(r.dur):''),W-26,y+8,11,'#8e95a3','right',600);y+=24;}}
   }
-  // a townsperson's side of the call: what they hear, think and say
-  function aiInfo(c,y){const a=c.ai;if(!a)return;
-    const st=a.err?a.err:a.micErr&&a.st==='listen'?a.micErr:a.muted&&a.st==='listen'?'You are muted':({think:'Thinking...',talk:'Talking',listen:'Listening... just talk',hear:'Hearing you...'})[a.st]||'';
-    rr(18,y,W-36,100,14,'rgba(0,0,0,.5)');const sl=wrap(st,40).slice(0,a.err?3:1);sl.forEach((l,k)=>tx(fit(l,W-56,11),W/2,y+14+k*14,11,a.err||a.micErr?'#ffcf8a':a.st==='hear'?'#9ff0b8':'#cfd5df','center',700));
-    let yy=y+22+sl.length*14;if(a.heard)for(const l of wrap('You: '+a.heard,40).slice(-1)){tx(fit(l,W-56,11),28,yy,11,'#a9d8f0','left',600);yy+=15;}
-    if(a.said)for(const l of wrap(c.name.split(' ')[0]+': '+a.said,40).slice(0,3)){tx(fit(l,W-56,11),28,yy,11,'#fff','left',600);yy+=15;}}
   const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   function callScreen(){
     const c=P.call;if(!c){go('phone');callList(false);return;}
@@ -7471,19 +7222,18 @@ const Phone=(()=>{
       const sv=c.sv;if(sv&&sv.videoWidth){const s=Math.max(80/sv.videoWidth,108/sv.videoHeight);g.translate(sx+80,sy);g.scale(-1,1);g.drawImage(sv,(80-sv.videoWidth*s)/2,(108-sv.videoHeight*s)/2,sv.videoWidth*s,sv.videoHeight*s);}
       else if(selfie&&selfie.ok)g.drawImage(selfie.c,sx,sy,80,108);else{g.fillStyle='#333';g.fillRect(sx,sy,80,108);}
       g.restore();
-      rr(18,40,150,46,14,'rgba(0,0,0,.45)');tx(fit(c.name,130,15),28,56,15,'#fff','left',800);tx(fmt(Math.round(S.t-c.t0))+(c.npc?(c.cam?' \u2022 sees your camera':' \u2022 sees your avatar'):c.cam?'':' \u2022 your avatar'),28,74,11,'#cfd5df','left',600);if(c.npc)aiInfo(c,356);
+      rr(18,40,150,46,14,'rgba(0,0,0,.45)');tx(fit(c.name,130,15),28,56,15,'#fff','left',800);tx(fmt(Math.round(S.t-c.t0))+(c.cam?'':' \u2022 your avatar'),28,74,11,'#cfd5df','left',600);
     }else{
-      const tf=c.npc&&NpcTalk.who(c.npc);if(c.ai&&c.ai.lip>0){g.beginPath();g.arc(W/2,170,57+c.ai.lip*16,0,6.283);g.strokeStyle='rgba(159,240,184,.75)';g.lineWidth=5;g.stroke();}
-      avatar(W/2,170,52,c.name,tf?tf.col:colOf(c.id));tx(fit(c.name,240,24),W/2,250,24,'#fff','center',800);if(tf&&c.state!=='live')tx(fit(tf.job,240,12),W/2,304,12,'#a9b0bd','center',600);if(c.npc&&c.state==='live')aiInfo(c,312);
+      avatar(W/2,170,52,c.name,colOf(c.id));tx(fit(c.name,240,24),W/2,250,24,'#fff','center',800);
       tx(c.state==='in'?(c.video?'FaceTime...':'is calling you...'):c.state==='out'?(c.video?'Starting FaceTime...':'Calling...'):fmt(Math.round(S.t-c.t0)),W/2,280,14,'#c7ccd6','center',600);
-      if(c.state==='live'&&!c.npc&&!(Net.voice&&Net.voice.stream))tx('Your mic is off: they cannot hear you',W/2,306,12,'#ffcf8a','center',600);
+      if(c.state==='live'&&!(Net.voice&&Net.voice.stream))tx('Your mic is off: they cannot hear you',W/2,306,12,'#ffcf8a','center',600);
     }
     const by=470;
     if(c.state==='in'){
       g.beginPath();g.arc(84,by+30,30,0,6.283);g.fillStyle='#ff3b30';g.fill();glyph('end',84,by+30,30,'#fff');hit(50,by-4,68,72,()=>hang('Declined'));tx('Decline',84,by+76,12,'#fff','center',600);
       g.beginPath();g.arc(W-84,by+30,30,0,6.283);g.fillStyle='#34c759';g.fill();glyph(c.video?'video':'phone',W-84,by+30,28,'#fff');hit(W-118,by-4,68,72,accept);tx('Accept',W-84,by+76,12,'#fff','center',600);
     }else{
-      if(c.state==='live'){const mu=c.ai?c.ai.muted:!Net.micOn;g.beginPath();g.arc(84,by+30,26,0,6.283);g.fillStyle=mu?'#fff':'rgba(255,255,255,.2)';g.fill();glyph('mic',84,by+30,26,mu?'#000':'#fff');hit(54,by,60,60,()=>{if(c.ai)c.ai.muted=!c.ai.muted;else Net.setMic(!Net.micOn);P.dirty=true;});tx(mu?'Unmute':'Mute',84,by+72,12,'#fff','center',600);}
+      if(c.state==='live'){const mu=!Net.micOn;g.beginPath();g.arc(84,by+30,26,0,6.283);g.fillStyle=mu?'#fff':'rgba(255,255,255,.2)';g.fill();glyph('mic',84,by+30,26,mu?'#000':'#fff');hit(54,by,60,60,()=>{Net.setMic(!Net.micOn);P.dirty=true;});tx(mu?'Unmute':'Mute',84,by+72,12,'#fff','center',600);}
       g.beginPath();g.arc(W-84,by+30,30,0,6.283);g.fillStyle='#ff3b30';g.fill();glyph('end',W-84,by+30,30,'#fff');hit(W-118,by-4,68,72,()=>hang());tx('End',W-84,by+76,12,'#fff','center',600);
     }
   }
@@ -7517,14 +7267,9 @@ const Phone=(()=>{
   }
   function contacts(){
     header('Contacts');let y=80;
-    ['friends','server','town'].forEach((t,i)=>btn(22+i*(W-44)/3,y,(W-44)/3-4,30,t==='friends'?'Friends ('+P.friends.length+')':t==='server'?'Server':'Townsfolk',()=>{P.tab=t;P.dirty=true;},P.tab===t?'#5a6275':'#2a2f3a',11));y+=40;
+    ['friends','server'].forEach((t,i)=>btn(22+i*(W-44)/2,y,(W-44)/2-4,30,t==='friends'?'Friends ('+P.friends.length+')':'In this server',()=>{P.tab=t;P.dirty=true;},P.tab===t?'#5a6275':'#2a2f3a',12));y+=40;
     for(const q of P.reqs.slice(0,2)){rr(18,y,W-36,50,12,'rgba(90,200,250,0.15)');tx(fit(q.name,110,14),30,y+16,14,'#fff','left',700);tx('wants to be friends',30,y+34,11,'#a9d8f0','left',600);
       btn(W-128,y+10,54,30,'Accept',()=>acceptReq(q,true),'#2fb55a',11);btn(W-70,y+10,48,30,'No',()=>acceptReq(q,false),'#4a505e',11);y+=56;}
-    if(P.tab==='town'){const pg=P.tpage|0,per=6,np=Math.ceil(TOWNSFOLK.length/per);tx('PEOPLE WHO LIVE IN JELLY TOWN',W/2,y+4,10,'#8e95a3','center',800);y+=16;
-      if(np>1)btn(W-112,48,90,22,(pg%np+1)+' / '+np+'  more',()=>{P.tpage=(pg+1)%np;P.dirty=true;},'#2a2f3a',10);
-      for(const t of TOWNSFOLK.slice((pg%np)*per,(pg%np)*per+per)){rr(18,y,W-36,58,12,'rgba(255,255,255,0.07)');avatar(40,y+29,14,t.n,t.col);tx(fit(t.n,190,14),62,y+18,14,'#fff','left',700);wrap(t.job,30).slice(0,2).forEach((l,k)=>tx(l,62,y+35+k*12,10,'#a9b0bd','left',500));
-        icon(W-58,y+13,32,'phone','#4cd964','#13a046');hit(W-62,y+9,40,40,()=>startCall('npc:'+t.k,false));y+=64;}
-      tx('Call or FaceTime them. Play games in the game apps.',W/2,y+10,10,'#8e95a3','center',600);return;}
     if(P.tab==='server'){
       if(!online()){notIn(y);return;}
       const L=players();if(!L.length)tx('Nobody else is in this server yet.',W/2,y+20,13,'#c7ccd6','center',600);
@@ -7540,7 +7285,7 @@ const Phone=(()=>{
     if(P.friends.length>7){btn(22,y,60,26,'Up',()=>{P.scroll=Math.max(0,P.scroll-7);P.dirty=true;},'#2a2f3a',11);btn(W-82,y,60,26,'More',()=>{if(P.scroll+7<P.friends.length)P.scroll+=7;P.dirty=true;},'#2a2f3a',11);}
   }
   function storeApp(){
-    header('App Store');let y=84;tx('PLAY WITH YOUR SERVER OR WITH TOWNSFOLK',W/2,y,10,'#8e95a3','center',800);y+=18;
+    header('App Store');let y=84;tx('GAMES TO PLAY WITH PEOPLE IN YOUR SERVER',W/2,y,10,'#8e95a3','center',800);y+=18;
     for(const [id,G] of Object.entries(GAMES)){rr(18,y,W-36,84,14,'rgba(255,255,255,0.07)');icon(30,y+14,56,id,G.c1,G.c2);
       tx(fit(G.n,130,15),98,y+28,15,'#fff','left',800);tx(fit(G.d,130,11),98,y+48,11,'#a9b0bd','left',500);tx('Free \u2022 2 players',98,y+66,10,'#7d8594','left',600);
       const has=P.apps.has(id);btn(W-82,y+28,56,28,has?'OPEN':'GET',()=>{if(!has){P.apps.add(id);keep('jtapps',[...P.apps]);Snd.purchase?Snd.purchase():Snd.ui();note(G.n+' installed');}else go(id);},has?'#3a4152':'#1a7fe0',13);y+=94;}
@@ -7553,8 +7298,6 @@ const Phone=(()=>{
       const inv=P.invites.filter(q=>q.g===id);for(const q of inv.slice(0,2)){rr(18,y,W-36,50,12,'rgba(255,209,102,0.15)');tx(fit(q.name,110,14),30,y+16,14,'#fff','left',700);tx('wants to play',30,y+34,11,'#f0d9a0','left',600);
         btn(W-128,y+10,54,30,'Play',()=>acceptInv(q,true),'#2fb55a',11);btn(W-70,y+10,48,30,'No',()=>acceptInv(q,false),'#4a505e',11);y+=56;}
       const mine=[...P.games.values()].filter(x=>x.g===id);for(const x of mine.slice(0,2)){btn(18,y,W-36,36,(x.st==='wait'?'Waiting for ':'Back to game with ')+x.oppName,()=>{P.sub=x.gid;P.dirty=true;},'#3a4152',12);y+=42;}
-      tx('PLAY WITH TOWNSFOLK',24,y+8,11,'#8e95a3','left',800);y+=18;
-      TOWNSFOLK.forEach((t,i)=>{const w=(W-36)/4-5,x=18+(i%4)*(w+5),yy=y+Math.floor(i/4)*50;rr(x,yy,w,46,10,'rgba(255,255,255,0.07)');avatar(x+w/2,yy+16,11,t.n,t.col);tx(fit(t.n.startsWith('Dr.')?'Dr. Mel':t.n.startsWith('Officer')?'Rook':t.n.startsWith('Granny')?'Ivy':t.n.startsWith('Captain')?'Kelp':t.n.split(' ')[0],w-6,10),x+w/2,yy+37,10,'#fff','center',700);hit(x,yy,w,46,()=>inviteNpc(id,t.k));});y+=Math.ceil(TOWNSFOLK.length/4)*50+6;
       if(!online()){notIn(y);return;}
       tx('INVITE SOMEONE',24,y+8,11,'#8e95a3','left',800);y+=20;const L=players();if(!L.length)tx('Nobody else is in this server yet.',W/2,y+16,13,'#c7ccd6','center',600);
       for(const p of L.slice(0,6)){rr(18,y,W-36,44,12,'rgba(255,255,255,0.07)');avatar(40,y+22,14,p.name,colOf(p.id));tx(fit(p.name,120,14),62,y+22,14,'#fff','left',700);btn(W-96,y+8,70,28,'Invite',()=>invite(id,p.id),D.c2,12);y+=50;}
@@ -7596,17 +7339,10 @@ const Phone=(()=>{
     row('Ringtone','Ring out loud for calls and messages.',Settings.ring!==false,()=>{Settings.ring=Settings.ring===false;saveSettings();P.dirty=true;});
     row('Passcode',PS.pass?'On. Tap to change it.':'Off. Tap to set one.',!!PS.pass,()=>{P.suMode='change';P.su=3;P.suPass='';P.code='';P.codeMsg='';});
     row('Wallpaper',(WALLS[PS.wall]||WALLS[0])[2]+'. Tap for the next one.',true,()=>{PS.wall=(PS.wall+1)%WALLS.length;saveP();},true);
-    row('Street voices','People in town say their lines out loud.',Settings.npcVoice!==false,()=>{Settings.npcVoice=Settings.npcVoice===false;saveSettings();P.dirty=true;});
     if(PS.pass)btn(18,y,(W-44)/2,34,'Passcode off',()=>{PS.pass=null;P.locked=false;saveP();note('Passcode is off');},'#4a505e',12);
     btn(PS.pass?W/2+4:18,y,PS.pass?(W-44)/2:W-36,34,'Reset phone',()=>{PS.setup=false;PS.pass=null;PS.name='';saveP();P.su=0;P.locked=false;go('home');},'#8f2f2f',12);y+=46;
-    btn(18,y,W-36,30,'Test NPC voices',()=>{go('aichk');NpcTalk.check();},'#2f7cf6',12);
+    tx(fit((PS.name||'Phone')+'  \u2022  '+S.me.name,W-60,12),30,y+8,12,'#c7ccd6','left',600);tx('Friends: '+P.friends.length,30,y+28,12,'#c7ccd6','left',600);
   }
-  function aiCheck(){header('NPC voice check',()=>go('set'));const R2=NpcTalk.T.chk;let y=88;
-    if(!R2){tx('Starting...',W/2,y+20,13,'#c7ccd6','center',600);return;}
-    for(const [n,v,ok] of R2.lines){if(y>500)break;g.beginPath();g.arc(30,y+9,6,0,6.283);g.fillStyle=ok?'#34c759':'#ff6b6b';g.fill();tx(n,44,y+9,13,'#fff','left',700);
-      const L=wrap(v,36).slice(0,3);L.forEach((l,k)=>tx(fit(l,W-60,11),44,y+27+k*14,11,ok?'#a9b0bd':'#ffcf8a','left',600));y+=32+L.length*14;}
-    tx(R2.done?'Done. Send a screenshot of this if something is red.':'Checking...',W/2,Math.min(y+14,530),11,'#8e95a3','center',600);
-    if(R2.done)btn(W/2-60,540-6,120,26,'Run again',()=>NpcTalk.check(),'#3a4152',11);}
   function setOffline(on){
     Settings.offline=!!on;saveSettings();P.dirty=true;
     if(on){if(P.call)hang('Offline mode');
@@ -7703,7 +7439,7 @@ const Phone=(()=>{
     if(a!=='home'&&a!=='call')rr(8,8,W-16,H-16,33,'#12141a');
     if(a==='home')home();else if(a==='phone')callList(false);else if(a==='facetime')callList(true);else if(a==='call')callScreen();
     else if(a==='msgs')msgList();else if(a==='chat')chat();else if(a==='contacts')contacts();else if(a==='store')storeApp();
-    else if(GAMES[a])gameApp(a);else if(a==='bag')bag();else if(a==='set')settings();else if(a==='aichk')aiCheck();else if(a==='boost')boostApp();
+    else if(GAMES[a])gameApp(a);else if(a==='bag')bag();else if(a==='set')settings();else if(a==='boost')boostApp();
     statusBar();banner();
     rr(W/2-50,H-22,100,5,3,'rgba(255,255,255,.75)');hit(W/2-80,H-40,160,36,()=>{if(P.app==='home')close();else go(P.app==='chat'?'msgs':'home');});
     P.dirty=false;tex=R.texture(cv,tex);
@@ -7720,11 +7456,10 @@ const Phone=(()=>{
     gl.readPixels(0,0,o.w,o.h,gl.RGBA,gl.UNSIGNED_BYTE,o.buf);const d=o.img.data,row=o.w*4;
     for(let y=0;y<o.h;y++)d.set(o.buf.subarray((o.h-1-y)*row,(o.h-y)*row),y*row);o.x.putImageData(o.img,0,0);o.ok=true;}
   function facePass(dt){
-    const c=P.call;if(!P.open||!c||c.state!=='live'||!c.video)return;faceT-=dt;if(faceT>0)return;faceT=c.npc?1/20:1/12;
+    const c=P.call;if(!P.open||!c||c.state!=='live'||!c.video)return;faceT-=dt;if(faceT>0)return;faceT=1/12;
     if(!face){face=fbo(180,240);selfie=fbo(90,120);}
     try{
-      if(c.npc){const save={};for(const k in R.shapes)save[k]=R.shapes[k].n;const st=NpcTalk.studio(c.npc);R.upload();if(st)shoot(face,st.head,st.yaw);for(const k in save)R.shapes[k].n=save[k];R.upload();}
-      else if(!(c.rv&&c.rv.videoWidth)){const r=S.remote.get(c.id);if(r&&r.x!==undefined)shoot(face,r.vr&&r.head?r.head:[r.x,r.y+1.62,r.z],r.yaw||0);}
+      if(!(c.rv&&c.rv.videoWidth)){const r=S.remote.get(c.id);if(r&&r.x!==undefined)shoot(face,r.vr&&r.head?r.head:[r.x,r.y+1.62,r.z],r.yaw||0);}
       if(!c.cam){const m=S.me,save={};for(const k in R.shapes)save[k]=R.shapes[k].n;
         drawAvatar({x:m.x,y:m.y,z:m.z,yaw:m.yaw,head:isVR()?m.head:[m.x,m.y+1.62,m.z],hands:isVR()?m.hands.map(h=>h&&h.pos):[null,null],hq:m.hands.map(h=>h&&h.q),id:S.myId,mon:m.mon,disg:false,shirt:m.shirt,hat:m.hat,fit:m.fit,skin:SKINS[(m.fit.skin|0)%SKINS.length],gun:null,aim:m.aimDir,vr:isVR(),spd:0},false);
         R.upload();shoot(selfie,isVR()?m.head:[m.x,m.y+1.62,m.z],m.yaw);for(const k in save)R.shapes[k].n=save[k];R.upload();}
@@ -7778,18 +7513,13 @@ const Phone=(()=>{
     else if(P.known.size){P.known.clear();P.cids.clear();}
     const c=P.call;
     if(c){
-      if(c.npc){if(c.state==='out'){ringT-=dt;if(ringT<=0){ringT=3.2;beep([440,480],1.2,0.035);}if(S.t-c.t0>c.ans){c.state='live';c.t0=S.t;if(c.video)video();NpcTalk.start(c);P.dirty=true;}}
-        else if(c.state==='live'&&P.open&&S.t-(c.dr2||0)>0.066){c.dr2=S.t;P.dirty=true;}}
-      else if(!online()||!S.remote.has(c.id))endCall(c.state==='live'?'Call ended':null,c.state==='in');
+      if(!online()||!S.remote.has(c.id))endCall(c.state==='live'?'Call ended':null,c.state==='in');
       else if(c.state!=='live'&&S.t-c.t0>30){if(c.state==='out'){send(c.id,{k:'end',cid:c.cid});endCall('No answer');}else endCall(null,true);}
       else if(c.state!=='live'){ringT-=dt;if(ringT<=0){ringT=c.state==='in'?2.4:3.2;if(c.state==='in'&&Settings.ring!==false){beep([440,480],0.45,0.1);setTimeout(()=>beep([440,480],0.45,0.1),600);}else if(c.state==='out')beep([440,480],1.2,0.035);}}
       if(c.state==='live'&&!P.open)renT=0;
       if(c.state==='live'&&S.t-(c.dr||0)>1){c.dr=S.t;P.dirty=true;}
     }
-    for(const G of P.games.values()){if(!G.npc||G.st!=='play')continue;const side=1-G.me,mine=G.g==='rps'?(G.pk[G.me]&&!G.pk[side]&&!(G.show&&S.t-G.show.t<2.5)):G.turn===side;
-      if(!mine){G.ai=0;continue;}G.ai=(G.ai||0)+dt;if(G.ai>(G.g==='rps'?0.7:1.0)){G.ai=0;move(G,side,NpcTalk.aiMove(G,side,G.npc));P.dirty=true;}}
-    NpcTalk.tick(dt);try{NpcVoice.tick(dt);}catch(e){}
-    for(const [gid,G] of P.games)if(!G.npc&&!S.remote.has(G.opp)&&G.st!=='over'){G.st='over';G.res=G.oppName+' left the server';P.dirty=true;}
+    for(const [gid,G] of P.games)if(!S.remote.has(G.opp)&&G.st!=='over'){G.st='over';G.res=G.oppName+' left the server';P.dirty=true;}
     P.invites=P.invites.filter(q=>S.remote.has(q.fr));P.reqs=P.reqs.filter(q=>S.remote.has(q.id));
     if(P.note&&S.t>P.note.t){P.note=null;P.dirty=true;}
     Pres.tick(dt);
@@ -7801,7 +7531,7 @@ const Phone=(()=>{
     b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();Snd.init();toggle();},{passive:false});root.appendChild(b);}}
   return{get open(){return P.open;},get app(){return P.app;},get sub(){return P.sub;},get call(){return P.call;},set dirty(v){P.dirty=v;},get dirty(){return P.dirty;},
     P,cv,toggle,show:open,close,go,pointer,render,tick,vr,facePass,incomingVideo,startCall,accept,hang,sendMsg,friendReq,acceptReq,invite,acceptInv,move,setOffline,joinLobby,status,Pres,
-    get faceOk(){return !!(face&&face.ok);},get faceCanvas(){return face&&face.ok?face.c:null;},get selfieCanvas(){return selfie&&selfie.ok?selfie.c:null;},liveP:()=>live()&&!P.call.npc,inviteNpc,PS,inHand,screenPick,held:()=>P.anim>0&&!isVR(),live,onCall:id=>live()&&P.call.id===id,noFire:()=>P.open&&isVR(),
+    get faceOk(){return !!(face&&face.ok);},PS,inHand,screenPick,held:()=>P.anim>0&&!isVR(),live,onCall:id=>live()&&P.call.id===id,noFire:()=>P.open&&isVR(),
     hud(){const c=P.call;if(c&&c.state==='in'&&!P.open)return['\u260e '+c.name+(c.video?' wants to FaceTime':' is calling')+': '+(isVR()?'B twice':Touch.on?'PHONE':'Z')+' to answer'];if(live()&&!P.open)return['\u260e On a call with '+c.name];return[];},
     presGot:(t,p)=>Pres.got(t,p),presConn:c=>Pres.subConn(c).then(()=>Pres.pub(true))};
 })();
